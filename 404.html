@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>页面未找到 · 老K学英语</title>
+<style>
+body { font: 1rem/1.6 system-ui, sans-serif; background: #f5f4fb; color: #231c46; padding: 12vh 7vw; }
+a { color: #5c32ce; }
+</style>
+<main><h1>找不到这个页面</h1><p>请返回身份入口，重新选择学生版或教师版。</p>
+<a id="home" href="/">返回老K学英语</a></main>
+<script>
+const prefix = location.pathname.match(/^\/[^/]+(?=\/(?:teacher|student)(?:\/|$))/);
+if (prefix || location.pathname.startsWith('/codex-test/')) {
+  document.getElementById('home').href = (prefix?.[0] || '/codex-test') + '/';
+}
+</script></html>

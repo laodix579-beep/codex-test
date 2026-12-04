@@ -1,5 +1,5 @@
 // Immutable static assets + cached navigation first. No blocking audio manifest.
-const CACHE="frog-static-fast-v3-c5000f0a42fb",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["index.html", "runtime/styles.0c032bb585e03d071a68f176.css", "runtime/app.1bacd9f79efe112aa8155bce.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"],APP="runtime/app.1bacd9f79efe112aa8155bce.js";
+const CACHE="frog-static-fast-v3-7aa24a858960",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.0c032bb585e03d071a68f176.css", "runtime/app.72d36da37026dda7b7be7d95.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"],APP="runtime/app.72d36da37026dda7b7be7d95.js";
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  // Default HTTP caching reuses resources already fetched for the first page.
@@ -33,8 +33,17 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET'||url.origin!==ROOT.origin||!url.pathname.startsWith(ROOT.pathname))return;
  const relative=decodeURIComponent(url.pathname.slice(ROOT.pathname.length));
  if(request.mode==='navigate'){
+  const studentEntry=SHELL[0];
+  if(studentEntry!=='index.html'&&relative!==studentEntry){
+   // The portal and teacher routes must receive their own HTML. Old student
+   // bookmarks and the old installed start URL still work with no connection.
+   if(['','index.html','student','student/','student/index.html','小蛙自习室.html'].includes(relative)){
+    event.respondWith(fetch(request,{cache:'no-cache'}).catch(()=>Response.redirect(new URL(studentEntry+url.search,ROOT))));
+   }
+   return;
+  }
   event.respondWith((async()=>{
-   const cache=await caches.open(CACHE),key=new URL('index.html',ROOT);
+   const cache=await caches.open(CACHE),key=new URL(studentEntry,ROOT);
    const cached=await cache.match(key);
    if(cached){
     event.waitUntil((async()=>{try{const response=await fetch(request,{cache:'no-cache'});if(response.ok){const html=await response.clone().text();if(html.includes(APP))await cache.put(key,response);}}catch{}})());

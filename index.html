@@ -1,146 +1,32 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-<script id="startup-guard">
-/* Decide the layout before any app markup can paint; keep startup failures visible. */
-(function () {
-  var html=document.documentElement;
-  function isDesktop() {
-    var mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    var wide=window.matchMedia?window.matchMedia('(min-width:1000px)').matches:window.innerWidth>=1000;
-    return !mobile&&wide;
-  }
-  function layout() {
-    var desktop=isDesktop();
-    html.classList.add('desktop-mvp');html.classList.toggle('mobile-mvp',!desktop);
-    if(document.body){document.body.classList.add('desktop-mvp');document.body.classList.toggle('mobile-mvp',!desktop);}
-  }
-  function complete() {html.classList.remove('app-booting');}
-  function showStartupFailure() {
-    var root=document.getElementById('content');
-    if(!root||root.getAttribute('data-app-ready')==='true')return;
-    root.innerHTML='<section class="empty-state" role="alert" data-startup-error><h2>学习内容暂时无法加载</h2><p>请重新加载。若仍无法打开，请从右上角菜单选择“在浏览器中打开”。</p><p>请保留原浏览器中的学习记录，无需清空数据。</p><button type="button" class="button primary" onclick="location.reload()">重新加载</button></section>';
-    layout();complete();
-  }
-  window.FrogStartup={isDesktop:isDesktop,layout:layout,complete:complete};
-  html.classList.add('app-booting');layout();
-  window.addEventListener('error',showStartupFailure);
-  window.addEventListener('unhandledrejection',showStartupFailure);
-  document.addEventListener('DOMContentLoaded',function () {
-    var root=document.getElementById('content');
-    if(root&&root.getAttribute('data-app-ready')==='true')complete();
-    else showStartupFailure();
-  });
-}());
-</script>
-<style id="startup-screen-style">
-/* Keep the legacy static shell out of the first paint, including slow downloads. */
-html.app-booting{background:#f6f7ff;color-scheme:light}
-html.desktop-mvp.app-booting{background:#f6f7ff;color-scheme:light}
-html.app-booting #sidebar,html.app-booting .app-main,html.app-booting #scrim{visibility:hidden}
-.startup-screen{display:none}
-html.app-booting .startup-screen{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f6f7ff;color:#1c2148;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
-html.desktop-mvp.app-booting .startup-screen{background:#f6f7ff;color:#1c2148}
-.startup-screen .startup-book{display:grid;place-items:center;width:62px;height:62px;background:#eae4ff;color:#8264ff;border-radius:19px}
-.startup-screen svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.startup-screen strong{font-size:19px;font-weight:650;letter-spacing:.5px}
-.startup-screen p{font-size:12px;color:#9290a5;margin:0}
-</style>
-
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#f6f7ff">
-  <meta name="description" content="免费的本地英语学习站。课程、背词、听写、音标、学习计划和手账，数据留在自己的浏览器。">
-  <title>老K学英语 · 英语词汇学习</title>
-  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTciIGZpbGw9IiNlZWU5ZmYiLz48cGF0aCBkPSJNOSAxNmgxMnExMSAwIDExIDlxMC05IDExLTloMTJ2MzRINDNxLTExIDAtMTEgNnEwLTYtMTEtNkg5ek0zMiAyNXYzMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODI2NGZmIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=" type="image/svg+xml">
-
-
-
-
-
-
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="老K学英语">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
-
-
-
-
-
-
-
-
-
-
-
-
-<link rel="stylesheet" href="runtime/styles.0c032bb585e03d071a68f176.css">
-<script defer src="runtime/app.1bacd9f79efe112aa8155bce.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f4fb">
+<title>身份入口 · 老K学英语</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./mvp/styles.css">
+<script type="module" src="./mvp/shell.js"></script>
 </head>
-<body data-offline-single-file="true">
-<script id="body-layout">window.FrogStartup.layout();</script>
-<div class="startup-screen" role="status" aria-live="polite" aria-label="正在打开老K学英语"><span class="startup-book" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h5a4 4 0 0 1 4 4v13a5 5 0 0 0-5-3H3zM12 8a4 4 0 0 1 4-4h5v14h-4a5 5 0 0 0-5 3"/></svg></span><strong>老K学英语</strong><p>正在打开学习空间…</p></div>
-  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-    <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
-    <symbol id="course" viewBox="0 0 24 24"><path d="M4 5h6a3 3 0 0 1 3 3v13a4 4 0 0 0-4-3H4zM13 8a3 3 0 0 1 3-3h4v13h-3a4 4 0 0 0-4 3"/></symbol>
-    <symbol id="word" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 16 4-9 4 9M8.5 13h5M16 8h2m-2 3h2"/></symbol>
-    <symbol id="sound" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM16 8a6 6 0 0 1 0 8m3-12a11 11 0 0 1 0 16"/></symbol>
-    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></symbol>
-    <symbol id="chat" viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-9 9H4l-3 2 2-7a9 9 0 1 1 18-4zM7 9h9M7 13h6"/></symbol>
-    <symbol id="game" viewBox="0 0 24 24"><path d="M6 7h12l3 10a3 3 0 0 1-5 3l-2-3h-4l-2 3a3 3 0 0 1-5-3zM6 12h5m-2.5-2.5v5M16 11v.1M18 14v.1"/></symbol>
-    <symbol id="plan" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5 3 3 6-5"/></symbol>
-    <symbol id="note" viewBox="0 0 24 24"><path d="M12 3H4v18h16v-9m-12 3 1-4 9-9 3 3-9 9z"/></symbol>
-    <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></symbol>
-    <symbol id="chart" viewBox="0 0 24 24"><path d="M3 21h19M5 20V10h4v10m2 0V3h4v17m2 0v-7h4v7"/></symbol>
-    <symbol id="spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5zM20 2v4m-2-2h4"/></symbol>
-    <symbol id="settings" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3z"/><circle cx="12" cy="11" r="3"/></symbol>
-    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
-    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M3 16v5h18v-5"/></symbol>
-    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5"/></symbol>
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
-    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
-    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
-<symbol id="folder" viewBox="0 0 24 24"><path d="M3 7V4h7l2 3h9v13H3zM3 10h18"/></symbol>
-<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3ZM12 1v1M3 5l1 1M20 6l1-1M1 11h1M22 11h1"/></symbol>
-<symbol id="flame" viewBox="0 0 24 24"><path d="M13 2c1 5-3 6-3 9 0 1 1 2 2 2 2 0 3-3 2-5 4 3 6 6 5 9a7 7 0 0 1-14-1c0-4 3-6 3-9 2 1 2 2 2 3 0-3 3-5 3-8Z"/></symbol>
-<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
-    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
-  </defs></svg>
-  <aside id="sidebar" class="sidebar">
-    <a href="#home" class="brand"><span class="brand-frog">🐸</span><span class="brand-book"><svg><use href="#course"/></svg></span><span>老K学英语<small>英语词汇学习</small></span></a>
-    <div class="sidebar-caption">学习空间 <span>个人版</span></div>
-    <nav id="navigation" aria-label="主要导航"></nav>
-    <div class="sidebar-bottom"><div class="privacy-note"><span class="dot"></span>离线可用 · 数据在本机</div><button data-route="settings" class="nav-item"><svg><use href="#settings"/></svg>设置与备份</button></div>
-  </aside>
-  <button id="scrim" class="scrim" aria-label="关闭导航" hidden></button>
-  <div class="app-main">
-    <header class="topbar"><button class="icon-button mobile-menu" id="menu-button" aria-label="打开导航" aria-expanded="false"><svg><use href="#menu"/></svg></button><div class="page-location"><button type="button" class="button page-back" data-action="navigate-back" aria-label="返回上一级" hidden>← 返回</button><span class="page-breadcrumb"><span class="breadcrumb-dot"></span><strong id="page-name">首页</strong></span></div><form class="global-search" id="search-form"><svg><use href="#search"/></svg><input id="global-search" type="search" placeholder="搜索英文、中文或例句…" aria-label="搜索英文、中文或例句"><button type="submit" class="button small">搜索</button><button type="button" class="button small" id="clear-global-search" data-action="clear-search" hidden>清空</button></form><div class="top-actions"><button class="button primary" data-action="save-app" title="保存完整网页到电脑"><svg><use href="#download"/></svg><span>保存完整网页</span></button><button class="button subtle" data-action="restore" aria-label="导入学习备份"><svg><use href="#upload"/></svg><span>导入备份</span></button><button class="button subtle" data-action="backup"><svg><use href="#download"/></svg><span>备份</span></button><span class="local-badge"><span class="dot"></span>本地自用</span><span class="avatar">我</span></div></header>
-    <main id="content" tabindex="-1"><section class="empty-state" role="status" data-startup-loading><h2>正在加载学习内容…</h2><p>首次打开需要加载内置课程和离线音频，请稍候。</p></section><noscript><p>请启用浏览器的 JavaScript 后重新打开。</p></noscript></main>
-    <footer>老K学英语 <span>·</span> 每天一点点，英语更进一步。<span class="footer-right">无需账号 · 无订阅费用</span></footer>
-  </div>
-  <dialog id="lesson-dialog" class="lesson-dialog"><div class="dialog-heading"><div class="practice-title"><span id="lesson-course" class="muted"></span><span id="lesson-subtitle" class="lesson-subtitle"></span></div><button type="button" class="button dialog-back practice-back" data-close aria-label="返回上一页"><svg class="back-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5-7 7 7 7M6 12h14"/></svg><span>返回</span></button><details id="practice-mobile-menu" class="phone-practice-menu"></details></div><div id="question-audio-player" class="question-audio-player" hidden><span>GA 美式发音 · 离线音频</span><audio id="question-audio" controls preload="auto" aria-label="当前题目英语朗读"></audio><button class="button small" data-action="speak-lesson">重听</button></div><div id="lesson-content"></div></dialog>
-  <dialog id="mode-dialog"><div class="dialog-heading"><h2>选择练习模式</h2><button type="button" class="button dialog-back" data-close aria-label="返回上一页"><svg class="back-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5-7 7 7 7M6 12h14"/></svg><span>返回</span></button></div><div class="practice-mode-grid"><button class="practice-mode active" data-start-mode="translate"><small>新手推荐</small><strong>中译英模式</strong><span>看中文，输入英文；可逐步提示。</span></button><button class="practice-mode" data-start-mode="listen"><small>泛听练习</small><strong>听力模式</strong><span>原文开关、慢速朗读、重复和连播。</span></button><button class="practice-mode" data-start-mode="typing"><small>输入强化</small><strong>打字练习</strong><span>逐字高亮、准确率、速度和键盘音。</span></button><button class="practice-mode" data-start-mode="oral"><small>口语练习</small><strong>口语练习</strong><span>麦克风检测、录音回放和可选识别。</span></button></div><div class="dialog-actions"><button class="button" data-close>取消</button><button class="button primary" data-action="start-selected-mode">开始练习</button></div></dialog>
-  <dialog id="import-dialog"><div class="dialog-heading"><h2>导入自己的课程</h2><button type="button" class="button dialog-back" data-close aria-label="返回上一页"><svg class="back-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5-7 7 7 7M6 12h14"/></svg><span>返回</span></button></div><p class="muted">导入你已有的双语资料，自动变成可练习的课程。文件仅在本机读取。</p><label class="form-label" for="import-title">课程名称</label><input id="import-title" class="field" maxlength="100" placeholder="例如：我的日常英语"><label class="form-label" for="import-kind">资料分类</label><select id="import-kind" class="field"><option value="daily">日常英语</option><option value="textbook">教材同步</option><option value="work">职场英语</option><option value="travel">旅行英语</option></select><label class="form-label" for="import-file">选择文件</label><input id="import-file" class="field" type="file" accept=".json,.csv,.txt"><p class="hint">支持 JSON 模板，以及 UTF-8 的 CSV / TXT。每行格式：英文句子[TAB 或 |]中文翻译。CSV 首行需为 english,chinese。单个文件不超过 2 MB。</p><button class="text-button" id="download-template">下载 JSON 示例模板</button><details><summary>也可以直接粘贴双语内容</summary><textarea id="import-text" class="field" rows="6" placeholder="Hello, nice to meet you.|你好，很高兴认识你。"></textarea></details><div class="dialog-actions"><button class="button" data-close>取消</button><button class="button primary" id="confirm-import">导入课程</button></div></dialog>
-  <dialog id="note-dialog"><form id="note-form"><div class="dialog-heading"><h2 id="note-form-title">写一篇手账</h2><button type="button" class="button dialog-back" data-close aria-label="返回上一页"><svg class="back-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5-7 7 7 7M6 12h14"/></svg><span>返回</span></button></div><input id="note-id" type="hidden"><label class="form-label" for="note-title">标题</label><input id="note-title" class="field" maxlength="120" required><label class="form-label" for="note-body">学习记录</label><textarea id="note-body" class="field" rows="10" required maxlength="100000" placeholder="今天学到了什么？记录一个新表达，或写下你的学习心得。"></textarea><div class="dialog-actions"><button type="button" class="button" data-close>取消</button><button class="button primary" type="submit">保存手账</button></div></form></dialog>
-  <dialog id="confirm-dialog"><form method="dialog"><div class="dialog-heading"><button type="button" class="button dialog-back" data-close aria-label="返回上一页">← 返回</button><h2 id="confirm-title">请确认</h2></div><p id="confirm-text" class="muted"></p><div class="dialog-actions"><button class="button" value="cancel" autofocus>取消</button><button class="button danger" value="yes">确认</button></div></form></dialog>
-  <input type="file" id="restore-file" accept=".json" hidden>
-  <div id="toast" role="status" class="toast" hidden></div>
-  <noscript><p>请在浏览器中启用 JavaScript 后使用此本地学习站。</p></noscript>
-
-
-
-
-
-
-
-
-
-
-
+<body data-base="./" data-view="entry">
+<noscript><p class="noscript">请启用 JavaScript 使用演示功能。<a href="./student.html">打开学生学习页</a></p></noscript>
+<main class="gateway" id="main">
+<a class="brand" href="./"><span class="brand-mark" aria-hidden="true">K</span>老K学英语</a>
+<h1>选择你的学习身份</h1>
+<p class="muted">单词练习和个人记录在学生版，班级和作业在教师版。</p>
+<div class="role-options">
+<a class="role-card" href="./student/login/">
+  <span class="role-mark" aria-hidden="true">学</span>
+  <strong>学生版</strong><span>练习英语、查看进度与加入班级</span>
+  <span class="role-action">进入学生版 <span aria-hidden="true">→</span></span>
+</a>
+<a class="role-card" href="./teacher/login/">
+  <span class="role-mark teacher-mark" aria-hidden="true">教</span>
+  <strong>教师版</strong><span>管理班级、布置作业与查看演示进度</span>
+  <span class="role-action">进入教师版 <span aria-hidden="true">→</span></span>
+</a>
+</div>
+</main>
 </body>
 </html>

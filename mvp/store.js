@@ -1,0 +1,137 @@
+export const storeKey = 'laok-mvp:v1';
+export const demoStudentId = 'demo-student';
+export const exampleCode = 'LK3826';
+export const checkInGoal = { minutes: 15, words: 12 };
+
+export function dateKey(offset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return [
+    date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+export const weekDates = () => Array.from({ length: 7 }, (_, index) => dateKey(index - 6));
+
+function seed() {
+  const students = [
+    ['xiaoyu', '王小雨', 'class-32', [[11, 13], [16, 14], [17, 16], [13, 11], [18, 15], [22, 17], [20, 16]]],
+    ['yihang', '李一航', 'class-32', [[9, 7], [12, 9], [18, 12], [15, 12], [19, 14], [15, 13], [18, 14]]],
+    ['tiantian', '赵甜甜', 'class-32', [[0, 0], [10, 6], [13, 10], [16, 12], [14, 8], [18, 12], [10, 14]]],
+    ['chenxi', '陈子熙', 'class-41', [[21, 15], [14, 10], [19, 15], [16, 13], [19, 17], [24, 18], [19, 15]]],
+    ['zihan', '刘子涵', 'class-41', [[5, 3], [13, 10], [15, 12], [8, 9], [17, 15], [15, 11], [16, 9]]],
+    ['haoyu', '周浩宇', 'class-53', [[16, 13], [12, 9], [0, 0], [17, 12], [18, 14], [20, 16], [17, 13]]],
+    ['keke', '林可', null, []],
+    ['guoguo', '陈果', null, []],
+    [demoStudentId, '演示学生', null, []],
+  ];
+  const dates = weekDates();
+  return {
+    version: 1,
+    classes: [
+      { id: 'class-32', name: '三年二班', code: exampleCode, teacher: '李老师' },
+      { id: 'class-41', name: '四年一班', code: 'LK4108', teacher: '李老师' },
+      { id: 'class-53', name: '五年三班', code: 'LK5320', teacher: '李老师' },
+    ],
+    students: students.map(([id, name, classId, log]) => ({
+      id, name, classId,
+      days: Object.fromEntries(log.map(([minutes, words], index) => [dates[index], { minutes, words }])),
+    })),
+    applications: [
+      { id: 'pending-keke', studentId: 'keke', classId: 'class-32', status: 'pending', date: dateKey(-1) },
+      { id: 'pending-guoguo', studentId: 'guoguo', classId: 'class-41', status: 'pending', date: dateKey() },
+    ],
+    assignments: [
+      {
+        id: 'sample-assignment', title: '认识房间里的物品', classId: 'class-32', scope: 'C04-S02',
+        deadline: dateKey(4), goal: 12, completed: ['xiaoyu', 'yihang'],
+      },
+    ],
+    preferences: { applications: true, assignments: true, progress: false },
+  };
+}
+
+export function read() {
+  try {
+    const raw = localStorage.getItem(storeKey);
+    if (raw === null) return seed();
+    const data = JSON.parse(raw);
+    if (data.version !== 1 || !Array.isArray(data.classes) || !Array.isArray(data.students)
+      || !Array.isArray(data.applications) || !Array.isArray(data.assignments) || !data.preferences) {
+      throw new Error('Invalid demo data');
+    }
+    return data;
+  } catch {
+    throw new Error('无法读取演示数据。请检查浏览器是否允许使用本地存储。');
+  }
+}
+
+export async function update(change) {
+  const write = () => {
+    const data = read();
+    const result = change(data);
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(data));
+    } catch {
+      throw new Error('未能保存此次演示操作，请检查浏览器存储后重试。');
+    }
+    return result;
+  };
+  return navigator.locks ? navigator.locks.request(storeKey, write) : write();
+}
+
+export function watch(render) {
+  window.addEventListener('storage', event => {
+    if (event.key === storeKey || event.key === null) render();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) render();
+  });
+}
+
+export function newId() {
+  return Array.from(crypto.getRandomValues(new Uint32Array(2)), value =>
+    value.toString(36).padStart(7, '0')).join('');
+}
+
+export function inviteCode(classes) {
+  let code;
+  do {
+    code = 'LK' + (crypto.getRandomValues(new Uint32Array(1))[0] % 1679616)
+      .toString(36).toUpperCase().padStart(4, '0');
+  } while (classes.some(group => group.code === code));
+  return code;
+}
+
+export function members(data, classId = '') {
+  const accepted = data.applications.filter(row => row.status === 'approved' && (!classId || row.classId === classId));
+  const added = new Set(accepted.map(row => row.studentId));
+  return data.students.filter(student =>
+    (student.classId && (!classId || student.classId === classId)) || added.has(student.id));
+}
+
+export function studentClasses(data, student) {
+  return data.classes.filter(group => group.id === student.classId ||
+    data.applications.some(row => row.classId === group.id && row.studentId === student.id && row.status === 'approved'));
+}
+
+export function daily(student, date) {
+  return student.days[date] ?? { minutes: 0, words: 0 };
+}
+
+export function checkedIn({ minutes, words }) {
+  return minutes >= checkInGoal.minutes && words >= checkInGoal.words;
+}
+
+export function totals(student, dates = weekDates()) {
+  return dates.reduce((result, day) => {
+    const { minutes, words } = daily(student, day);
+    result.minutes += minutes;
+    result.words += words;
+    return result;
+  }, { minutes: 0, words: 0 });
+}
+
+export const statusLabels = { pending: '等待老师审核', approved: '已通过', rejected: '未通过' };
+export const statusTones = { pending: 'amber', approved: 'green', rejected: 'red' };
