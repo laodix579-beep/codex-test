@@ -1,9 +1,13 @@
 // Immutable static assets + cached navigation first. No blocking audio manifest.
-const CACHE="frog-static-fast-v3-7aa24a858960",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.0c032bb585e03d071a68f176.css", "runtime/app.72d36da37026dda7b7be7d95.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"],APP="runtime/app.72d36da37026dda7b7be7d95.js";
+const CACHE="frog-static-fast-v3-36640acb727a",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.f3e397e8364c4385a7072979.css", "runtime/app.518c31cd86413d8f72bcb99a.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "index.html", "mvp/3a36af2d95812f1b0583/shell.js", "mvp/3a36af2d95812f1b0583/session.js", "mvp/3a36af2d95812f1b0583/styles.css"],APP="runtime/app.518c31cd86413d8f72bcb99a.js";
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- // Default HTTP caching reuses resources already fetched for the first page.
- await cache.addAll(SHELL.map(path=>new Request(new URL(path,ROOT))));self.skipWaiting();
+ // Reuse fingerprinted assets, but fetch the current HTML and portal modules
+ // when upgrading the two-role site from a previous version.
+ const mvp=SHELL[0]!=='index.html';
+ await cache.addAll(SHELL.map(path=>new Request(new URL(path,ROOT),{
+  cache:mvp&&(path.endsWith('.html')||path.startsWith('mvp/')||path==='manifest.webmanifest')?'reload':'default'
+ })));self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const media=await caches.open(MEDIA);
@@ -38,7 +42,13 @@ self.addEventListener('fetch',event=>{
    // The portal and teacher routes must receive their own HTML. Old student
    // bookmarks and the old installed start URL still work with no connection.
    if(['','index.html','student','student/','student/index.html','小蛙自习室.html'].includes(relative)){
-    event.respondWith(fetch(request,{cache:'no-cache'}).catch(()=>Response.redirect(new URL(studentEntry+url.search,ROOT))));
+    event.respondWith(fetch(request,{cache:'no-cache'}).catch(async()=>{
+     if(relative===''||relative==='index.html'){
+      const portal=await caches.match(new URL('index.html',ROOT),{cacheName:CACHE});
+      if(portal)return portal;
+     }
+     return Response.redirect(new URL(studentEntry+url.search,ROOT));
+    }));
    }
    return;
   }
