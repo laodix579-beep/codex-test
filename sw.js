@@ -1,5 +1,5 @@
 // Immutable static assets + cached navigation first. No blocking audio manifest.
-const CACHE="frog-static-fast-v3-25ea4537a0ca",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.f3e397e8364c4385a7072979.css", "runtime/app.3d4bc0db216d3ac55a7cd452.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "index.html", "mvp/32e55ef7124c9be49c00/shell.js", "mvp/32e55ef7124c9be49c00/session.js", "mvp/32e55ef7124c9be49c00/styles.css"],APP="runtime/app.3d4bc0db216d3ac55a7cd452.js";
+const CACHE="frog-static-fast-v3-7a8c01540e7a",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.0f75f70c3570785913322fee.css", "runtime/app.5f19f6de0aaf546e7d28d8b9.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "index.html", "mvp/5e0405a3703b2fb14834/shell.js", "mvp/5e0405a3703b2fb14834/session.js", "mvp/5e0405a3703b2fb14834/styles.css", "mvp/5e0405a3703b2fb14834/student.css", "mvp/5e0405a3703b2fb14834/student-study.js", "mvp/5e0405a3703b2fb14834/student-courses.js", "mvp/5e0405a3703b2fb14834/store.js", "mvp/5e0405a3703b2fb14834/roster.js"],APP="runtime/app.5f19f6de0aaf546e7d28d8b9.js";
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  // Reuse fingerprinted assets, but fetch the current HTML and portal modules
@@ -42,6 +42,12 @@ self.addEventListener('fetch',event=>{
  if(request.mode==='navigate'){
   const studentEntry=SHELL[0];
   if(studentEntry!=='index.html'&&relative!==studentEntry){
+   if(['student/practice','student/practice/','student/practice/index.html'].includes(relative)){
+    event.respondWith(fetch(request,{cache:'no-cache'}).catch(()=>
+     Response.redirect(new URL(studentEntry+'#words',ROOT))
+    ));
+    return;
+   }
    // The portal and teacher routes must receive their own HTML. Old student
    // bookmarks and the old installed start URL still work with no connection.
    if(['','index.html','student','student/','student/index.html','小蛙自习室.html'].includes(relative)){
