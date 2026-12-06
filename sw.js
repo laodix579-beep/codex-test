@@ -1,5 +1,5 @@
 // Immutable static assets + cached navigation first. No blocking audio manifest.
-const CACHE="frog-static-fast-v3-36640acb727a",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.f3e397e8364c4385a7072979.css", "runtime/app.518c31cd86413d8f72bcb99a.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "index.html", "mvp/3a36af2d95812f1b0583/shell.js", "mvp/3a36af2d95812f1b0583/session.js", "mvp/3a36af2d95812f1b0583/styles.css"],APP="runtime/app.518c31cd86413d8f72bcb99a.js";
+const CACHE="frog-static-fast-v3-b5a008e39303",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.f3e397e8364c4385a7072979.css", "runtime/app.5ea60023a91bae5d181cde30.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "index.html", "mvp/1003dfebe1fa8aff355b/shell.js", "mvp/1003dfebe1fa8aff355b/session.js", "mvp/1003dfebe1fa8aff355b/styles.css"],APP="runtime/app.5ea60023a91bae5d181cde30.js";
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  // Reuse fingerprinted assets, but fetch the current HTML and portal modules
