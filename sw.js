@@ -1,5 +1,5 @@
 // Immutable static assets + cached navigation first. No blocking audio manifest.
-const CACHE="frog-static-fast-v3-b5a008e39303",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.f3e397e8364c4385a7072979.css", "runtime/app.5ea60023a91bae5d181cde30.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "index.html", "mvp/1003dfebe1fa8aff355b/shell.js", "mvp/1003dfebe1fa8aff355b/session.js", "mvp/1003dfebe1fa8aff355b/styles.css"],APP="runtime/app.5ea60023a91bae5d181cde30.js";
+const CACHE="frog-static-fast-v3-25ea4537a0ca",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.f3e397e8364c4385a7072979.css", "runtime/app.3d4bc0db216d3ac55a7cd452.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "index.html", "mvp/32e55ef7124c9be49c00/shell.js", "mvp/32e55ef7124c9be49c00/session.js", "mvp/32e55ef7124c9be49c00/styles.css"],APP="runtime/app.3d4bc0db216d3ac55a7cd452.js";
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  // Reuse fingerprinted assets, but fetch the current HTML and portal modules
@@ -7,7 +7,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  const mvp=SHELL[0]!=='index.html';
  await cache.addAll(SHELL.map(path=>new Request(new URL(path,ROOT),{
   cache:mvp&&(path.endsWith('.html')||path.startsWith('mvp/')||path==='manifest.webmanifest')?'reload':'default'
- })));self.skipWaiting();
+ })));await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const media=await caches.open(MEDIA);
@@ -19,7 +19,10 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  }
  await self.clients.claim();
 })()));
-self.addEventListener('message',event=>{if(event.data?.type==='FROG_CACHE_VERSION')event.ports[0]?.postMessage({cache:CACHE});if(event.data?.type==='FROG_ACTIVATE_UPDATE')self.skipWaiting();});
+self.addEventListener('message',event=>{
+ if(event.data?.type==='FROG_CACHE_VERSION')event.ports[0]?.postMessage({cache:CACHE});
+ if(event.data?.type==='FROG_ACTIVATE_UPDATE')event.waitUntil(self.skipWaiting());
+});
 async function valid(response,url){
  if(!response||response.status!==200)return false;
  const expected=new URL(url).pathname.match(/\/([0-9a-f]{64})\.mp3$/)?.[1];if(!expected)return true;
