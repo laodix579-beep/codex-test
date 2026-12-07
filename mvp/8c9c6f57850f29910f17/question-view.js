@@ -1,0 +1,194 @@
+import { esc, url } from './shell.js';
+import { byId, legacyCloze, norm, recordingFor } from './questions.js';
+import { playRecording } from './question-audio.js';
+
+export function tileImage(image) {
+  if (!image) return '';
+  return `<span class="cw-art-tile" style="aspect-ratio:${image.aspect}">
+    <img alt="" src="${url(image.src)}" decoding="async"
+    style="width:${image.columns * 100}%;height:${image.rows * 100}%;transform:translate(-${image.column * 100 / image.columns}%,-${image.row * 100 / image.rows}%)">
+    </span>`;
+}
+
+export function sceneImage(word) {
+  if (!word?.image) return '<div class="cw-picture-missing">暂无场景图，请使用文字或录音提示。</div>';
+  return `<figure class="cw-scene">${tileImage(word.image)}<figcaption hidden>场景图暂未加载。</figcaption></figure>`;
+}
+
+const replayIcon = () => `<button type="button" class="cw-replay-icon" data-replay aria-label="重播音频" title="重播音频">
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+    <path d="m11 4-6 5H2v6h3l6 5zM16 8a6 6 0 0 1 0 8m3-12a11 11 0 0 1 0 16"></path>
+  </svg></button>`;
+
+function audioPlayer(source, sentence, { exam = false, inline = false } = {}) {
+  if (!source) return '';
+  return `<div class="cw-audio${inline ? ' cw-inline-audio' : ''}">
+    ${inline ? '' : `<small>${sentence ? '听原句朗读' : 'GA 美式发音'}</small>`}
+    <audio ${inline ? ' hidden' : ' controls'} preload="metadata" src="${url(source)}" aria-label="${sentence ? '例句录音' : '单词录音'}"></audio>
+    ${inline ? '' : exam ? '<button class="button quiet" type="button" data-replay>重听</button>' : replayIcon()}
+    <span class="cw-media-error" role="status" hidden>录音暂未加载，请点重播重试。</span>
+  </div>`;
+}
+
+function choiceFields(question, answer, illustrated = false) {
+  return `<fieldset class="cw-choices${illustrated ? ' cw-choices-illustrated' : ''}"><legend class="sr-only">选择答案</legend>${question.options.map(({ label, wordId }, index) =>
+    `<label>${illustrated ? `<span class="cw-choice-photo">${tileImage(byId.get(wordId)?.image)}</span>` : ''}
+      <span class="cw-choice-caption"><input type="radio" name="answer" value="${esc(label)}"${label === answer ? ' checked' : ''}>
+        <span>${String.fromCharCode(65 + index)}. ${esc(label)}</span></span></label>`).join('')}</fieldset>`;
+}
+
+export function spellingSlots(question, answer = '') {
+  const letters = Array.from(answer.replace(/\s/g, ''));
+  let index = 0;
+  return Array.from(question.word, char => {
+    if (char === ' ') return '<span class="cw-letter-gap" aria-hidden="true"></span>';
+    const value = letters[index++] || '';
+    return `<span class="cw-letter">${esc(value)}</span>`;
+  }).join('');
+}
+
+function wordFields(question, answer, practice) {
+  const words = norm(question.expected).split(' ');
+  const typed = answer.split(' ');
+  return `<span class="cw-word-inputs${practice ? ' cw-word-underlines' : ''}">
+    ${words.map((word, index) => {
+      const value = index + 1 === words.length ? typed.slice(index).join(' ') : typed[index] || '';
+      const label = words.length === 1 ? '输入英文答案' : `输入英文答案，第 ${index + 1} 个单词`;
+      return `<input type="text" class="cw-answer" name="answer" aria-label="${label}" value="${esc(value)}"
+        style="--cw-word-width:${Math.max(6, Math.min(word.length + 3, 20))}ch" autocomplete="off" autocorrect="off"
+        autocapitalize="off" spellcheck="false" maxlength="160">`;
+    }).join('')}
+    </span>`;
+}
+
+function wordTitle(word, prompt, replay) {
+  return `<div class="cw-vocab-title"><strong>${esc(prompt)}</strong>
+    ${word?.ipa ? `<span class="badge" aria-label="DJ 音标">${esc(word.ipa)}</span>` : ''}
+    ${replay ? replayIcon() : ''}</div>`;
+}
+
+export function correctAnswerView(question) {
+  const word = byId.get(question.wordId);
+  const source = recordingFor(word, question.mode);
+  const audio = audioPlayer(source, question.mode === 'cloze', { inline: true });
+  const context = question.context;
+  const illustration = ['cloze', 'listen'].includes(question.mode) ? sceneImage(word) : '';
+  const term = esc(context ? question.expected : question.word);
+  const sentence = context ? `${esc(context.before)}<strong>${term}</strong>${esc(context.after)}` : `<strong>${term}</strong>`;
+  return `<section class="cw-solved" aria-label="答对页">
+    ${audio}${illustration}
+    <div class="cw-solved-sentence"><span>${sentence}</span>${source ? replayIcon() : ''}</div>
+    ${word?.ipa ? `<span class="badge" aria-label="DJ 音标">${esc(word.ipa)}</span>` : ''}
+    <p class="cw-solved-meaning">${esc(context?.chinese || question.meaning)}</p>
+    <div class="cw-correct-feedback" role="status"><h2><span aria-hidden="true">✓</span> 回答正确！</h2>
+      ${word?.example && !context ? `<p>${esc(word.example)}</p><p>${esc(word.exampleZh)}</p>` : ''}
+      ${context ? `<p>${term} · ${esc(question.meaning)}</p>` : ''}</div></section>`;
+}
+
+export function questionView(question, answer = '', { exam = false, practice = false, homework = false } = {}) {
+  const word = byId.get(question.wordId);
+  const { mode } = question;
+  const study = practice || homework;
+  const revised = practice || question.promptVersion === 2;
+  const letterBoxes = ['spell', 'dictation'].includes(mode) || mode === 'zh-en' && revised;
+  const text = study ? wordFields(question, answer, practice)
+    : `<input class="cw-answer" name="answer" aria-label="输入英文答案" value="${esc(answer)}"
+      autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${letterBoxes ? question.word.length : 160}">`;
+  const input = letterBoxes && !study
+    ? `<div class="cw-spell-input">${text}<div class="cw-slots" aria-hidden="true">${spellingSlots(question, answer)}</div></div>`
+    : text;
+  const inline = study && (['en-zh', 'zh-en'].includes(mode) || homework && mode === 'cloze');
+  const source = revised ? recordingFor(word, mode, { exam }) : word?.audio;
+  const player = audioPlayer(source, mode === 'cloze', { exam, inline });
+  const missingAudio = '<p role="status">这道题暂时没有录音，可以跳到下一题。</p>';
+  let body;
+  if (mode === 'listen') {
+    body = `<h2>听录音，选择听到的英文</h2>${practice ? '' : player || missingAudio}${choiceFields(question, answer, exam || practice)}`;
+  } else if (mode === 'en-zh') {
+    body = wordTitle(word, question.word, Boolean(source && study))
+      + `<h2>请选择正确的中文意思</h2>${choiceFields(question, answer)}`;
+  } else if (mode === 'cloze') {
+    const { before, after, chinese } = question.context;
+    body = `<div class="cw-vocab-title"><strong>${esc(chinese)}</strong>${inline && source ? replayIcon() : ''}</div>
+      ${homework ? '<h2>请补全英文句子</h2>' : ''}
+      <div class="cw-cloze"><span>${esc(before)}</span>${text}<span>${esc(after)}</span></div>
+      <p class="cw-hint">词义提示 · ${esc(question.meaning)}</p>`;
+  } else if (mode === 'zh-en' && revised) {
+    body = `<h2>请输入对应的英文单词</h2><p class="cw-definition">${esc(question.meaning)}
+      ${inline && source ? replayIcon() : ''}</p>${input}`;
+  } else if (mode === 'zh-en') {
+    const sentence = legacyCloze(word);
+    body = `<div class="cw-vocab-title"><strong>${esc(sentence ? word.exampleZh : question.meaning)}</strong>
+      ${inline && source ? replayIcon() : ''}</div>
+      <h2>请补全英文</h2><div class="cw-cloze">${sentence ? `<span>${esc(sentence[0])}</span>` : ''}
+      ${text}${sentence ? `<span>${esc(sentence[1])}</span>` : ''}</div>
+      ${sentence ? `<p class="cw-hint">词义提示 · ${esc(question.meaning)}</p>` : ''}`;
+  } else if (mode === 'dictation') {
+    body = `<h2>请听发音，写出你听到的单词。</h2>${player ? '' : missingAudio}${input}`;
+  } else {
+    body = `<div class="cw-vocab-title"><strong>单词拼写</strong><span class="badge">
+      ${Array.from(question.word.replace(/\s/g, '')).length} 个字符</span></div><h2>请根据提示拼写单词</h2>
+      <p class="cw-hint">${esc(question.meaning)}</p>
+      ${input}
+      <div class="cw-letter-bank"><span>选择字母</span>${question.letters.map(letter =>
+        `<button class="button quiet" type="button" data-letter="${esc(letter)}">${esc(letter)}</button>`).join('')}
+      ${question.word.includes(' ') ? '<button class="button quiet" type="button" data-letter=" ">空格</button>' : ''}
+      <button class="button quiet" type="button" data-letter-back>退格</button></div>`;
+  }
+  let visual = '';
+  if (mode === 'listen' && homework) {
+    visual = `<div class="cw-image-options">${question.options.map(option => sceneImage(byId.get(option.wordId))).join('')}</div>`;
+  } else if (mode === 'cloze' || mode === 'spell' && !practice || !revised && !['listen', 'dictation'].includes(mode)) {
+    visual = sceneImage(word);
+  }
+  const atTop = mode === 'listen' ? practice : !exam || letterBoxes;
+  const multipleWords = study && !question.options.length && norm(question.expected).includes(' ');
+  return `<div class="cw-question${practice && !visual ? ' cw-centered-question' : ''}" data-question-mode="${mode}">
+    ${atTop ? player : ''}<div class="cw-question-body${visual ? ' has-visual' : ''}">${visual}
+      <div class="cw-prompt">${body}
+        ${multipleWords ? '<p class="cw-word-help">使用 Tab 或点击切换单词。</p>' : ''}</div></div></div>`;
+}
+
+export function questionClick(button, root) {
+  if (button.hasAttribute('data-replay')) {
+    playRecording(root.querySelector('audio'));
+    return true;
+  }
+  if (button.hasAttribute('data-letter') || button.hasAttribute('data-letter-back')) {
+    const fields = Array.from(root.querySelectorAll('input[name="answer"]'));
+    const group = root.querySelector('.cw-word-inputs');
+    const index = Number(group?.dataset.focusedWord || 0);
+    const input = fields[index];
+    if (!input) return true;
+    if (group && button.dataset.letter === ' ') {
+      fields[index + 1]?.focus();
+      return true;
+    }
+    input.value = button.hasAttribute('data-letter-back') ? Array.from(input.value).slice(0, -1).join('')
+      : (input.value + button.dataset.letter).slice(0, input.maxLength);
+    input.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: button.hasAttribute('data-letter-back') ? 'deleteContentBackward' : 'insertText',
+      data: button.dataset.letter ?? null,
+    }));
+    input.focus();
+    return true;
+  }
+  return false;
+}
+
+export function registerMediaFallback(root) {
+  root.addEventListener('focusin', ({ target }) => {
+    const group = target.closest('.cw-word-inputs');
+    if (group) group.dataset.focusedWord = Array.from(group.querySelectorAll('input')).indexOf(target);
+  });
+  root.addEventListener('error', ({ target }) => {
+    if (target instanceof HTMLImageElement && target.closest('.cw-art-tile')) {
+      target.closest('.cw-art-tile').hidden = true;
+      const caption = target.closest('.cw-scene')?.querySelector('figcaption');
+      if (caption) caption.hidden = false;
+    }
+    if (target instanceof HTMLAudioElement && target.closest('.cw-audio')) {
+      target.closest('.cw-audio').querySelector('.cw-media-error').hidden = false;
+    }
+  }, true);
+}
