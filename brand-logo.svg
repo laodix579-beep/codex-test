@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="老K学英语">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7653e8"/>
+      <stop offset="1" stop-color="#442ab4"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe58b"/>
+      <stop offset="1" stop-color="#ffbd39"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M292 170a66 66 0 0 1 132 0" fill="none" stroke="url(#sun)" stroke-width="24" stroke-linecap="round"/>
+  <path d="M358 75v-19M305 93l-14-16M411 93l14-16" fill="none" stroke="#ffe58b" stroke-width="16" stroke-linecap="round"/>
+  <path d="M87 176c61-24 117-18 169 17v199c-53-34-109-39-169-14z" fill="#fff"/>
+  <path d="M425 176c-61-24-117-18-169 17v199c53-34 109-39 169-14z" fill="#f4f0ff"/>
+  <path d="M87 176c61-24 117-18 169 17v199c-53-34-109-39-169-14zM425 176c-61-24-117-18-169 17v199c53-34 109-39 169-14z" fill="none" stroke="#302273" stroke-width="17" stroke-linejoin="round"/>
+  <path d="M256 193v199M116 221c43-12 77-7 109 11M116 270c42-12 77-7 109 11M396 221c-43-12-77-7-109 11M396 270c-42-12-77-7-109 11" fill="none" stroke="#7764c8" stroke-width="11" stroke-linecap="round"/>
+</svg>
