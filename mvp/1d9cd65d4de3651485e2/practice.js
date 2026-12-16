@@ -59,9 +59,11 @@ function readRoute() {
     .map(row => row.id).sort().join(',');
   const packVersion = packId ? studentPlans(data, identity).find(row => row.id === packId)?.packVersion || '' : '';
   const flow = params.get('flow') === '1';
+  const choose = params.get('choose') === '1';
+  const resumeMode = params.get('resumeMode') || '';
   const runId = params.get('run') || '';
   const key = `laok-practice:v2:${identity}:${mode}:${size}:${planId}:${packId}:${packVersion}:${allowAnswerReveal}:${flow}:${runId}:${revisions}`;
-  return { mode, planId, packId, packVersion, allowAnswerReveal, flow, runId, size, key };
+  return { mode, planId, packId, packVersion, allowAnswerReveal, flow, choose, resumeMode, runId, size, key };
 }
 
 function availablePackModes(data, packId) {
@@ -110,7 +112,7 @@ function center() {
           <small>0${index + 1} · ${id === 'cloze' ? '短句应用' : '单词与短语'}</small><h3>${modes[id]}</h3>
           <p>${descriptions[id]}</p><div class="cw-assigned-foot"><strong>${counts[id]} 题可练</strong>
           <button class="button ${counts[id] ? 'primary' : 'quiet'}" type="button" data-practice-start="${id}" ${counts[id] ? '' : 'disabled'}>
-            ${counts[id] ? '开始练习 →' : selectedPack ? '此模式未开放' : '等待老师分配'}</button></div></article>`).join('')}</div>
+            ${counts[id] ? route.resumeMode === id ? '继续练习 →' : '开始练习 →' : selectedPack ? '此模式未开放' : '等待老师分配'}</button></div></article>`).join('')}</div>
       ${Object.values(counts).some(Boolean) ? '' : `<p class="cw-assigned-empty" role="status">${selectedPack
         ? '这个教学包暂时没有可练习的内容。可以查看词卡，或请老师为教学包配置练习模式。'
         : '老师还没有分配练习内容。你可以先查看「老师教的」或等待老师安排。'}</p>`}
@@ -181,7 +183,13 @@ function render(playNewQuestion = false, playCorrect = false) {
   }
   const total = exercise.questions.length;
   const returnQuery = new URLSearchParams({ count: size });
-  if (packId) returnQuery.set('pack', packId);
+  if (packId) {
+    returnQuery.set('pack', packId);
+    returnQuery.set('choose', '1');
+    returnQuery.set('resumeMode', mode);
+    if (route.flow) returnQuery.set('flow', '1');
+    if (route.runId) returnQuery.set('run', route.runId);
+  }
   const back = `<a class="button quiet" data-practice-center href="${url(base + '?' + returnQuery)}">${packId ? '← 返回模式选择' : '← 学习中心'}</a>`;
   const selectedPack = packId ? studentPlans(read(), identity).find(row => row.id === packId) : null;
   const title = `<div class="cw-practice-title">${back}<h1>${selectedPack ? `${esc(selectedPack.packTitle)} · ` : ''}${modes[mode]}${selectedPack ? ' · 教学包练习' : ' · 自主练习'}</h1>${badge(selectedPack ? '老师分配的内容' : '自主练习')}</div>`;
@@ -278,13 +286,13 @@ function render(playNewQuestion = false, playCorrect = false) {
 
 function openRoute() {
   route = readRoute();
-  if (route.flow && route.packId && !route.runId) {
+  if (route.flow && route.packId && !route.runId && !route.choose) {
     const params = new URLSearchParams(location.search);
     params.set('run', newRunId());
     history.replaceState(null, '', url(base + '?' + params));
     route = readRoute();
   }
-  if (route.flow && route.packId && !route.mode) {
+  if (route.flow && route.packId && !route.mode && !route.choose) {
     const mode = availablePackModes(read(), route.packId)[0];
     if (mode) {
       const maximum = studentPracticeItems(read(), identity, mode, '', route.packId).length;
@@ -425,10 +433,15 @@ content.addEventListener('click', event => {
       const mode = button.dataset.practiceStart;
       const maximum = studentPracticeItems(read(), identity, mode, '', route.packId).length;
       if (!maximum) return;
-      const query = new URLSearchParams({ mode, count: maximum, run: newRunId() });
+      const resume = route.packId && route.resumeMode === mode;
+      const query = new URLSearchParams({ mode, count: maximum });
+      if (resume) {
+        if (route.flow) query.set('flow', '1');
+        if (route.runId) query.set('run', route.runId);
+      } else query.set('run', newRunId());
       if (route.packId) {
         query.set('pack', route.packId);
-        query.set('flow', '1');
+        if (!resume) query.set('flow', '1');
       }
       goTo(url(base + '?' + query));
     }
