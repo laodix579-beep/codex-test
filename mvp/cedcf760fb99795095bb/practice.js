@@ -189,7 +189,7 @@ function render(playNewQuestion = false, playCorrect = false) {
   if (exercise.finished) {
     const correct = exercise.questions.filter(question => exercise.graded[question.id] === true).length;
     const accuracy = Math.round(correct / total * 100);
-    const reviewQuestions = exercise.questions.filter(question => exercise.graded[question.id] !== true);
+    const reviewQuestions = exercise.questions;
     const sequence = route.flow && packId ? availablePackModes(read(), packId) : [];
     const nextMode = sequence[sequence.indexOf(mode) + 1];
     const returnQuery = new URLSearchParams({ count: size });
@@ -203,9 +203,12 @@ function render(playNewQuestion = false, playCorrect = false) {
       ? `<button class="button primary" type="button" data-practice="next-mode">继续：${modes[nextMode]} →</button>`
       : returnLink;
     const result = `答对 ${correct} / ${total} 题 · 正确率 ${accuracy}%`;
-    const reviewLabel = '查看错题与正确答案';
+    const reviewLabel = '查看本次答题回顾';
     const reviewRows = reviewQuestions.map(question => {
-      const status = exercise.graded[question.id] === false ? '本题答错' : '本题未提交';
+      const grade = exercise.graded[question.id];
+      const status = grade === true ? '回答正确' : grade === false ? '本题答错' : '本题未提交';
+      const statusClass = grade === true ? 'cw-review-status-correct'
+        : grade === false ? 'cw-review-status-wrong' : 'cw-review-status-unanswered';
       const prompt = question.mode === 'en-zh' ? question.word
         : question.mode === 'cloze' ? question.context?.chinese : question.meaning;
       const submitted = exercise.answers[question.id];
@@ -214,10 +217,11 @@ function render(playNewQuestion = false, playCorrect = false) {
       const answerView = question.mode === 'cloze'
         ? `${esc(expandedEnglish(question.context.before))}${expected}${esc(expandedEnglish(question.context.after))}`
         : expected;
-      const answerStatus = exercise.graded[question.id] === false ? 'cw-review-wrong' : 'cw-review-unanswered';
+      const answerStatus = grade === true ? 'cw-review-answer-correct'
+        : grade === false ? 'cw-review-wrong' : 'cw-review-unanswered';
       const phonetic = question.item?.ipa ? `<span class="cw-result-review-ipa">${esc(question.item.ipa)}</span>` : '';
       return `<li class="cw-result-review-item"><div class="cw-result-review-heading">
-        <strong>${esc(prompt || question.word)}</strong><span>${status}</span></div>
+        <strong>${esc(prompt || question.word)}</strong><span class="${statusClass}">${status}</span></div>
         <div class="cw-result-review-answers">
           <div class="cw-result-review-answer"><small>你的答案</small>
             <span class="cw-result-review-value ${answerStatus}">${submittedText ? esc(submittedText) : '未作答'}</span></div>
@@ -229,9 +233,9 @@ function render(playNewQuestion = false, playCorrect = false) {
     const review = packId ? `<button class="button quiet cw-result-review-toggle" type="button"
         data-practice="review-toggle" aria-controls="cw-result-review" aria-expanded="false">${reviewLabel}（${reviewQuestions.length}）</button>
       <section class="cw-result-review" id="cw-result-review" aria-label="答题回顾" hidden>
-        <h3>错题与未作答题回顾</h3>${reviewQuestions.length
+        <h3>本次答题回顾</h3>${reviewQuestions.length
           ? `<ol class="cw-result-review-list">${reviewRows}</ol>`
-          : '<p class="cw-review-all-correct">本次全部答对，没有需要回顾的错题。</p>'}
+          : '<p class="cw-review-all-correct">本次没有答题记录。</p>'}
       </section>` : '';
     showMarkup(title + `<section class="panel cw-practice-panel cw-practice-completion" data-practice-layout="${mode}">
       <div class="cw-progress"><strong>本模式已完成</strong><progress aria-label="练习进度" max="${total}" value="${total}"></progress></div>
@@ -401,7 +405,7 @@ content.addEventListener('click', event => {
     reviewPanel.hidden = !reviewPanel.hidden;
     const expanded = !reviewPanel.hidden;
     button.setAttribute('aria-expanded', String(expanded));
-    button.textContent = expanded ? '收起答题回顾' : `查看错题与正确答案（${exercise.questions.filter(question => exercise.graded[question.id] !== true).length}）`;
+    button.textContent = expanded ? '收起答题回顾' : `查看本次答题回顾（${exercise.questions.length}）`;
     return;
   }
   if (button.hasAttribute('data-result-audio')) {
