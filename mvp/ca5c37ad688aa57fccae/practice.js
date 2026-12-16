@@ -87,8 +87,7 @@ function center() {
     ? packPracticeHref(data, selectedPack.id, resumeMode,
       route.resumeMode === resumeMode ? route.runId : '') : '';
   const counts = Object.fromEntries(practiceModes.map(mode =>
-    [mode, route.packId && !selectedPack ? 0
-      : studentPracticeItems(data, identity, mode, '', selectedPack?.id || '').length]));
+    [mode, studentPracticeItems(data, identity, mode).length]));
   const descriptions = { cloze: '听整句，在句子里填写缺少的英文',
     'zh-en': '看中文，写出对应英文', 'en-zh': '听英文，选择中文意思',
     listen: '听录音，选择听到的英文', dictation: '听清发音，写出单词' };
@@ -119,19 +118,16 @@ function center() {
     <div class="cw-hero-books" aria-hidden="true">${tileImage(categories.find(category => category.id === 'C03')?.image)}</div>
     </section>${teacherSection}
     <section class="panel cw-center-panel"><div class="cw-center-heading">
-      <div><h2>${selectedPack ? `老师教的 · ${esc(selectedPack.packTitle)} · 选择练习方式` : '选择一种方式，开始练习'}</h2>
-        <p>${selectedPack ? '按顺序练习此教学包中已开放的模式，也可以从题目页返回后自行选择。' : '题目来自老师为你分配的练习内容。'}</p></div>
+      <div><h2>选择一种方式，开始练习</h2>
+        <p>题目来自老师为你分配的练习内容。</p></div>
     </div>
       <div class="cw-assigned-mode-grid" role="group" aria-label="五种练习模式">${practiceModes.map((id, index) =>
         `<article class="cw-assigned-mode" data-mode="${id}"><span class="cw-assigned-icon" aria-hidden="true">${modeSymbols[id]}</span>
           <small>0${index + 1} · ${id === 'cloze' ? '短句应用' : '单词与短语'}</small><h3>${modes[id]}</h3>
           <p>${descriptions[id]}</p><div class="cw-assigned-foot"><strong>${counts[id]} 题可练</strong>
           <button class="button ${counts[id] ? 'primary' : 'quiet'}" type="button" data-practice-start="${id}" ${counts[id] ? '' : 'disabled'}>
-            ${counts[id] ? route.resumeMode === id ? '继续老师教的 →' : selectedPack ? '练习老师教的 →' : '开始练习 →' : selectedPack ? '此模式未开放' : '等待老师分配'}</button></div></article>`).join('')}</div>
-      ${Object.values(counts).some(Boolean) ? '' : `<p class="cw-assigned-empty" role="status">${selectedPack
-        ? '这个教学包暂时没有可练习的内容。可以查看词卡，或请老师为教学包配置练习模式。'
-        : '老师还没有分配练习内容。你可以先查看「老师教的」或等待老师安排。'}</p>`}
-      ${selectedPack ? `<a class="button quiet cw-view-pack-cards" href="${url(`student/lessons/?${new URLSearchParams({ plan: selectedPack.id })}`)}">先浏览这个教学包的词卡</a>` : ''}
+            ${counts[id] ? '开始练习 →' : '等待老师分配'}</button></div></article>`).join('')}</div>
+      ${Object.values(counts).some(Boolean) ? '' : `<p class="cw-assigned-empty" role="status">老师还没有分配练习内容。你可以先查看「老师教的」或等待老师安排。</p>`}
     </section>`;
 }
 
@@ -219,7 +215,13 @@ function render(playNewQuestion = false, playCorrect = false) {
     const sequence = route.flow && packId ? availablePackModes(read(), packId) : [];
     const nextMode = sequence[sequence.indexOf(mode) + 1];
     const returnQuery = new URLSearchParams({ count: size });
-    if (packId) returnQuery.set('pack', packId);
+    if (packId) {
+      returnQuery.set('pack', packId);
+      returnQuery.set('choose', '1');
+      returnQuery.set('resumeMode', nextMode || mode);
+      if (route.flow) returnQuery.set('flow', '1');
+      if (route.runId) returnQuery.set('run', route.runId);
+    }
     const returnLabel = packId ? '返回模式选择' : '返回练习中心';
     const returnLink = `<a class="button quiet" data-practice-center href="${url(base + '?' + returnQuery)}">${returnLabel}</a>`;
     const nextMessage = route.flow
@@ -446,18 +448,9 @@ content.addEventListener('click', event => {
   if (!exercise) {
     if (button.dataset.practiceStart) {
       const mode = button.dataset.practiceStart;
-      const maximum = studentPracticeItems(read(), identity, mode, '', route.packId).length;
+      const maximum = studentPracticeItems(read(), identity, mode).length;
       if (!maximum) return;
-      const resume = route.packId && route.resumeMode === mode;
-      const query = new URLSearchParams({ mode, count: maximum });
-      if (resume) {
-        if (route.flow) query.set('flow', '1');
-        if (route.runId) query.set('run', route.runId);
-      } else query.set('run', newRunId());
-      if (route.packId) {
-        query.set('pack', route.packId);
-        if (!resume) query.set('flow', '1');
-      }
+      const query = new URLSearchParams({ mode, count: maximum, run: newRunId() });
       goTo(url(base + '?' + query));
     }
     return;
