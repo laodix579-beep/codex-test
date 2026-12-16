@@ -70,10 +70,22 @@ function availablePackModes(data, packId) {
   return practiceModes.filter(mode => studentPracticeItems(data, identity, mode, '', packId).length);
 }
 
+function packPracticeHref(data, packId, mode, runId = '') {
+  const count = studentPracticeItems(data, identity, mode, '', packId).length;
+  if (!count) return '';
+  const params = new URLSearchParams({ pack: packId, flow: '1', run: runId || newRunId(), mode, count });
+  return url(base + '?' + params);
+}
+
 function center() {
   const data = read();
   const plans = studentPlans(data, identity);
   const selectedPack = route.packId ? plans.find(row => row.id === route.packId) : null;
+  const packModes = selectedPack ? availablePackModes(data, selectedPack.id) : [];
+  const resumeMode = packModes.includes(route.resumeMode) ? route.resumeMode : packModes[0];
+  const continueTeacherHref = selectedPack && resumeMode
+    ? packPracticeHref(data, selectedPack.id, resumeMode,
+      route.resumeMode === resumeMode ? route.runId : '') : '';
   const counts = Object.fromEntries(practiceModes.map(mode =>
     [mode, route.packId && !selectedPack ? 0
       : studentPracticeItems(data, identity, mode, '', selectedPack?.id || '').length]));
@@ -81,8 +93,9 @@ function center() {
     'zh-en': '看中文，写出对应英文', 'en-zh': '听英文，选择中文意思',
     listen: '听录音，选择听到的英文', dictation: '听清发音，写出单词' };
   const teacherSection = selectedPack ? `<section class="panel cw-teacher-plans cw-selected-pack"><div class="cw-teacher-plans-head">
-    <div><h2>正在练习：${esc(selectedPack.packTitle)}</h2><p>本页题目只使用这个教学包中已开放练习的内容。</p></div>
-    <a href="${url('student/lessons/')}">更换教学包</a></div>
+    <div><h2>老师教的：${esc(selectedPack.packTitle)}</h2><p>继续当前教学包的练习，题目只来自老师已开放的内容。</p></div>
+    <div class="cw-selected-pack-actions">${continueTeacherHref ? `<a class="button primary" href="${continueTeacherHref}">继续学习老师教的 →</a>` : ''}
+      <a href="${url('student/lessons/')}">更换教学包</a></div></div>
     <div class="cw-selected-pack-meta">${selectedPack.items.length} 条教学内容 · ${selectedPack.adjusted ? '老师为你做了个别调整' : '老师统一安排'}</div></section>`
     : route.packId ? `<section class="panel cw-teacher-plans"><div class="cw-teacher-plans-head">
       <div><h2>教学包暂不可用</h2><p>这个教学包可能已撤回或不在开放日期内。</p></div>
@@ -100,11 +113,13 @@ function center() {
     }).join('')}</div></section>` : '';
   return `<section class="cw-center-hero">
     <div class="cw-hero-student" aria-hidden="true">${tileImage(categories[0].image)}</div>
-    <div><h1>学习中心</h1><p>听一听、想一想，跟着老师的安排快乐练习。</p></div>
+    <div><h1>${selectedPack ? '老师教的' : '学习中心'}</h1><p>${selectedPack
+      ? `继续练习「${esc(selectedPack.packTitle)}」教学包里老师安排的内容。`
+      : '听一听、想一想，跟着老师的安排快乐练习。'}</p></div>
     <div class="cw-hero-books" aria-hidden="true">${tileImage(categories.find(category => category.id === 'C03')?.image)}</div>
     </section>${teacherSection}
     <section class="panel cw-center-panel"><div class="cw-center-heading">
-      <div><h2>${selectedPack ? `${esc(selectedPack.packTitle)} · 选择练习方式` : '选择一种方式，开始练习'}</h2>
+      <div><h2>${selectedPack ? `老师教的 · ${esc(selectedPack.packTitle)} · 选择练习方式` : '选择一种方式，开始练习'}</h2>
         <p>${selectedPack ? '按顺序练习此教学包中已开放的模式，也可以从题目页返回后自行选择。' : '题目来自老师为你分配的练习内容。'}</p></div>
     </div>
       <div class="cw-assigned-mode-grid" role="group" aria-label="五种练习模式">${practiceModes.map((id, index) =>
@@ -112,7 +127,7 @@ function center() {
           <small>0${index + 1} · ${id === 'cloze' ? '短句应用' : '单词与短语'}</small><h3>${modes[id]}</h3>
           <p>${descriptions[id]}</p><div class="cw-assigned-foot"><strong>${counts[id]} 题可练</strong>
           <button class="button ${counts[id] ? 'primary' : 'quiet'}" type="button" data-practice-start="${id}" ${counts[id] ? '' : 'disabled'}>
-            ${counts[id] ? route.resumeMode === id ? '继续练习 →' : '开始练习 →' : selectedPack ? '此模式未开放' : '等待老师分配'}</button></div></article>`).join('')}</div>
+            ${counts[id] ? route.resumeMode === id ? '继续老师教的 →' : selectedPack ? '练习老师教的 →' : '开始练习 →' : selectedPack ? '此模式未开放' : '等待老师分配'}</button></div></article>`).join('')}</div>
       ${Object.values(counts).some(Boolean) ? '' : `<p class="cw-assigned-empty" role="status">${selectedPack
         ? '这个教学包暂时没有可练习的内容。可以查看词卡，或请老师为教学包配置练习模式。'
         : '老师还没有分配练习内容。你可以先查看「老师教的」或等待老师安排。'}</p>`}

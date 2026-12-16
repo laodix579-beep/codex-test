@@ -5,6 +5,7 @@ body[data-view="tasks"] .page-content { max-width: none; }
 .cw-teacher-plans-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .cw-teacher-plans-head p { color: var(--muted); font-size: .85rem; }
 .cw-teacher-plans-head a { font-size: .84rem; font-weight: 700; }
+.cw-selected-pack-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .cw-teacher-plan-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
 .cw-teacher-plan-grid article { display: grid; align-content: start; gap: 7px; min-width: 0; border: 1px solid #e5ddf5; border-radius: 11px; background: #f9f6ff; padding: 13px; }
 .cw-teacher-plan-grid strong { color: #2a204c; }
