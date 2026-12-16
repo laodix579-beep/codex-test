@@ -215,14 +215,15 @@ function render(playNewQuestion = false, playCorrect = false) {
         ? `${esc(expandedEnglish(question.context.before))}${expected}${esc(expandedEnglish(question.context.after))}`
         : expected;
       const answerStatus = exercise.graded[question.id] === false ? 'cw-review-wrong' : 'cw-review-unanswered';
-      const phonetic = question.item?.ipa ? `<small class="cw-result-review-ipa">${esc(question.item.ipa)}</small>` : '';
+      const phonetic = question.item?.ipa ? `<span class="cw-result-review-ipa">${esc(question.item.ipa)}</span>` : '';
       return `<li class="cw-result-review-item"><div class="cw-result-review-heading">
         <strong>${esc(prompt || question.word)}</strong><span>${status}</span></div>
         <div class="cw-result-review-answers">
           <div class="cw-result-review-answer"><small>你的答案</small>
             <span class="cw-result-review-value ${answerStatus}">${submittedText ? esc(submittedText) : '未作答'}</span></div>
           <div class="cw-result-review-answer"><small>正确答案</small>
-            <span class="cw-result-review-correct-line"><span class="cw-review-correct">${answerView}</span>${phonetic}${reviewAudio(question)}</span></div>
+            <span class="cw-result-review-answer-block"><span class="cw-result-review-correct-line">
+              <span class="cw-review-correct${phonetic ? ' cw-review-correct-one-line' : ''}">${answerView}</span>${reviewAudio(question)}</span>${phonetic}</span></div>
         </div></li>`;
     }).join('');
     const review = packId ? `<button class="button quiet cw-result-review-toggle" type="button"

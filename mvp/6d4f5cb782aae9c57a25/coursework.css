@@ -130,9 +130,11 @@ body[data-view="tasks"] .page-content { max-width: none; }
 .cw-result-review-value { max-width: 100%; overflow-wrap: anywhere; font-weight: 700; }
 .cw-review-wrong { color: #b4233f; }
 .cw-review-unanswered { color: var(--muted); }
+.cw-result-review-answer-block { display: grid; justify-items: center; gap: 3px; min-width: 0; max-width: 100%; }
 .cw-result-review-correct-line { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; max-width: 100%; }
 .cw-review-correct { min-width: 0; color: #16834d; font-weight: 800; overflow-wrap: anywhere; }
-.cw-result-review-ipa { flex: none; color: #6e6680; font-size: .7rem; font-weight: 500; white-space: nowrap; }
+.cw-review-correct-one-line { font-size: .86rem; white-space: nowrap; overflow-wrap: normal; }
+.cw-result-review-ipa { display: block; color: #6e6680; font-size: .7rem; font-weight: 500; line-height: 1.25; text-align: center; white-space: nowrap; }
 .cw-result-review-audio { display: none; }
 .cw-result-audio { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0;
   border: 1px solid #c4e5d1; border-radius: 50%; color: #16834d; background: #eefaf3; cursor: pointer; }
