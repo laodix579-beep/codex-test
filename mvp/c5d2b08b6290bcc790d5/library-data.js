@@ -2,6 +2,7 @@ import { activeStudents, newId, read, roster, studentClasses, update } from './s
 import { expandedEnglish, practiceModes } from './questions.js';
 import { categories } from './catalog.js';
 import { words } from './words.js';
+import { clozeContext, clozeRange, withClozeContext } from './practice-cloze.js';
 
 const blank = () => ({ items: [], packs: [], allocations: [], categories: [] });
 export const libraryOf = data => data.teachingLibrary || blank();
@@ -71,7 +72,13 @@ export function systemItem(word) {
 }
 
 export function packItems(library, pack) {
-  return pack.itemIds.map(id => library.items.find(item => item.id === id && !item.archivedAt)).filter(Boolean);
+  return pack.itemIds.map(id => library.items.find(item => item.id === id && !item.archivedAt))
+    .filter(Boolean).map(item => {
+      const saved = pack.clozeContexts?.[item.id];
+      return saved ? { ...item, clozeExample: saved.sentence, clozeExampleZh: saved.chinese,
+        clozeAudioId: saved.audioId || '', clozeSourceAudio: saved.sourceAudio || '' }
+        : withClozeContext(item, library.items);
+    });
 }
 
 function teacher() {
@@ -131,8 +138,8 @@ export function collectSystemWords(ids, selectedModes = practiceModes) {
       const folder = ensureCategory(library, subcategory.name, parent.id, subcategory.id);
       const item = systemItem(word);
       const practiceModeDefaults = requestedModes.filter(mode => {
+        if (mode === 'cloze') return Boolean(clozeRange(item));
         if (!(item.sourceAudio || item.audioId)) return false;
-        if (mode === 'cloze') return item.kind === 'sentence' && Boolean(item.clozeText);
         if (!['word', 'phrase'].includes(item.kind)) return false;
         if (['zh-en', 'dictation'].includes(mode) && /\w-\w/.test(item.english)) return false;
         return true;
@@ -336,9 +343,14 @@ export function savePack(input, publish = false) {
     if (publish && items.some(item => item.status !== 'published')) throw new Error('请先发布教学包中的全部内容。');
     const modeItemIds = Object.fromEntries(practiceModes.map(mode => [mode,
       unique(input.modeItemIds?.[mode] || []).filter(id => itemIds.includes(id))]));
+    const clozeContexts = Object.fromEntries(modeItemIds.cloze.flatMap(id => {
+      const source = clozeContext(items.find(item => item.id === id), library.items);
+      return source ? [[id, { sentence: source.sentence, chinese: source.chinese,
+        audioId: source.audioId || '', sourceAudio: source.sourceAudio || '' }]] : [];
+    }));
     const now = Date.now();
     const pack = { ...previous, id: previous?.id || newId(), owner, title, description, itemIds,
-      modeItemIds,
+      modeItemIds, clozeContexts,
       status: publish ? 'published' : 'draft', version: (previous?.version || 0) + 1,
       createdAt: previous?.createdAt || now, updatedAt: now };
     if (previous) Object.assign(previous, pack);
@@ -390,7 +402,7 @@ export function allocatePack(input) {
     const start = text(input.start, 10) || today();
     const end = text(input.end, 10);
     if (end && end < start) throw new Error('结束日期不能早于开始日期。');
-    const snapshot = items => items.map(item => ({ ...item }));
+    const snapshot = items => items.map(item => withClozeContext(item, library.items));
     const allocation = {
       id: newId(), owner, packId: pack.id, packTitle: pack.title, packVersion: pack.version,
       classIds, studentIds, adjustmentIds, mode, start, end,

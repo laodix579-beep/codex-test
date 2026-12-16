@@ -1,38 +1,29 @@
 import { activeStudents, newId, read, roster, studentClasses, update } from './store.js';
-import { englishWords, modes, norm, practiceModes, shuffle } from './questions.js';
+import { modes, norm, practiceModes, shuffle } from './questions.js';
 import { libraryOf, studentPlans } from './library-data.js';
+import { clozeContext, withClozeContext } from './practice-cloze.js';
+
+export { clozeRange } from './practice-cloze.js';
 
 const owner = 'demo-teacher';
 const unique = values => [...new Set(values || [])];
 const today = () => globalThis.LaokSession.dateKey();
 const hasAudio = item => Boolean(item?.audioId || item?.sourceAudio);
-const cleanEnglish = value => String(value || '').replace(/[’‘]/g, "'").trim();
 
-// A gap is one continuous run of complete words in the reviewed sentence.
-export function clozeRange(item) {
-  if (item?.kind !== 'sentence' || !item.clozeText) return null;
-  const sentence = cleanEnglish(item.english);
-  const target = cleanEnglish(item.clozeText);
-  if (!target || !/^[A-Za-z0-9 ]+$/.test(target) || !englishWords(target).length) return null;
-  const escape = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-  const matches = [...sentence.matchAll(new RegExp(`(?<![A-Za-z0-9])${escape}(?![A-Za-z0-9])`, 'gi'))];
-  return matches.length === 1 ? [matches[0].index, matches[0].index + matches[0][0].length] : null;
-}
-
-export function practiceEligible(item, mode, { phraseDictation = false } = {}) {
-  if (!item || item.status !== 'published' || !hasAudio(item)) return false;
-  if (mode === 'cloze') return item.kind === 'sentence' && Boolean(clozeRange(item))
-    && !/\w-\w/.test(item.clozeText) && Boolean(item.meaning);
+export function practiceEligible(item, mode, { phraseDictation = false, relatedItems = [] } = {}) {
+  if (!item || item.status !== 'published') return false;
+  if (mode === 'cloze') return Boolean(clozeContext(item, relatedItems));
+  if (!hasAudio(item)) return false;
   if (!['word', 'phrase'].includes(item.kind) || !item.english || !item.meaning) return false;
   if (mode === 'dictation' && item.kind === 'phrase' && !phraseDictation) return false;
   return !['zh-en', 'dictation'].includes(mode) || !/\w-\w/.test(item.english);
 }
 
-export function practiceCounts(modeItemIds, items) {
+export function practiceCounts(modeItemIds, items, relatedItems = items) {
   const byId = new Map(items.map(item => [item.id, item]));
   return Object.fromEntries(practiceModes.map(mode => {
     const selected = unique(modeItemIds?.[mode]).map(id => byId.get(id))
-      .filter(item => practiceEligible(item, mode, { phraseDictation: true }));
+      .filter(item => practiceEligible(item, mode, { phraseDictation: true, relatedItems }));
     const distinct = new Set(selected.map(item => norm(mode === 'listen' ? item.english : item.meaning)));
     return [mode, ['listen', 'en-zh'].includes(mode) && distinct.size < 2 ? 0 : selected.length];
   }));
@@ -62,12 +53,12 @@ export async function savePracticePlan(input) {
     for (const mode of practiceModes) {
       for (const id of modeItemIds[mode]) {
         const item = byId.get(id);
-        if (!practiceEligible(item, mode, { phraseDictation: true })) {
+        if (!practiceEligible(item, mode, { phraseDictation: true, relatedItems: items })) {
           throw new Error(`「${item?.english || id}」尚不满足「${modes[mode]}」的内容或音频要求。`);
         }
       }
     }
-    const counts = practiceCounts(modeItemIds, items);
+    const counts = practiceCounts(modeItemIds, items, items);
     if (['listen', 'en-zh'].some(mode => modeItemIds[mode].length && !counts[mode])) {
       throw new Error('选择题至少需要两条不同的可用内容，作为答案和干扰项。');
     }
@@ -106,7 +97,8 @@ export async function allocatePractice(input) {
     const items = ids.map(id => library.items.find(row => row.id === id && !row.archivedAt && row.owner === owner));
     if (items.some(item => !item)) throw new Error('练习中有内容已删除，请重新配置。');
     for (const mode of practiceModes) for (const id of extraModeItemIds[mode]) {
-      if (!practiceEligible(items.find(item => item.id === id), mode, { phraseDictation: true })) {
+      if (!practiceEligible(items.find(item => item.id === id), mode,
+        { phraseDictation: true, relatedItems: library.items })) {
         throw new Error('个别调整中有内容尚不能用于该练习模式。');
       }
     }
@@ -114,7 +106,7 @@ export async function allocatePractice(input) {
       const effective = Object.fromEntries(practiceModes.map(mode => [mode,
         input.adjustmentMode === 'replace' ? extraModeItemIds[mode]
           : unique([...plan.modeItemIds[mode], ...extraModeItemIds[mode]])]));
-      const counts = practiceCounts(effective, items);
+      const counts = practiceCounts(effective, items, library.items);
       if (['en-zh', 'listen'].some(mode => effective[mode].length && !counts[mode])) {
         throw new Error('个别学生的选择题至少需要两条不同内容。');
       }
@@ -134,7 +126,7 @@ export async function allocatePractice(input) {
       planVersion: plan.version, classIds, studentIds, adjustmentIds,
       adjustmentMode: input.adjustmentMode === 'replace' ? 'replace' : 'supplement',
       modeItemIds: structuredClone(plan.modeItemIds), extraModeItemIds,
-      items: structuredClone(items), start, end, createdAt };
+      items: items.map(item => withClozeContext(item, library.items)), start, end, createdAt };
     library.practiceAllocations ||= [];
     library.practiceAllocations.unshift(row);
     return row;
@@ -173,7 +165,7 @@ export function studentPracticeItems(data, studentId, mode, planId = '', packId 
       for (const id of [...base, ...extra]) {
         if (seen.has(id)) continue;
         const item = row.items.find(entry => entry.id === id);
-        if (!item || !practiceEligible(item, mode, { phraseDictation: true })) continue;
+        if (!item || !practiceEligible(item, mode, { phraseDictation: true, relatedItems: row.items })) continue;
         seen.add(id); result.push(item);
       }
     }
@@ -186,7 +178,7 @@ export function studentPracticeItems(data, studentId, mode, planId = '', packId 
     for (const id of ids) {
       if (seen.has(id)) continue;
       const item = row.items.find(entry => entry.id === id);
-      if (!item || !practiceEligible(item, mode, { phraseDictation: true })) continue;
+      if (!item || !practiceEligible(item, mode, { phraseDictation: true, relatedItems: row.items })) continue;
       seen.add(id); result.push(item);
     }
   }
@@ -196,18 +188,21 @@ export function studentPracticeItems(data, studentId, mode, planId = '', packId 
 }
 
 export function assignedQuestion(item, mode, index, pool) {
+  const sentenceRecording = item.sourceSentenceAudio || (item.audioId ? `media:${item.audioId}` : item.sourceAudio);
   const word = { id: item.id, word: item.english, meaning: item.meaning,
     ipa: item.ipa, example: item.example, exampleZh: item.exampleZh,
     audio: item.audioId ? `media:${item.audioId}` : item.sourceAudio,
-    sentenceAudio: item.audioId ? `media:${item.audioId}` : item.sourceAudio,
+    sentenceAudio: sentenceRecording,
     image: item.sourceImage, imageId: item.imageId };
   const question = { id: `q${index + 1}`, wordId: item.id, item: word,
     word: item.english, meaning: item.meaning, mode, promptVersion: 2,
     expected: mode === 'en-zh' ? item.meaning : item.english, options: [] };
   if (mode === 'cloze') {
-    const [start, end] = clozeRange(item);
-    question.expected = item.english.slice(start, end);
-    question.context = { before: item.english.slice(0, start), after: item.english.slice(end), chinese: item.meaning };
+    const source = clozeContext(item);
+    const [start, end] = source.range;
+    question.expected = item.kind === 'sentence' ? source.sentence.slice(start, end) : item.english;
+    question.context = { before: source.sentence.slice(0, start), after: source.sentence.slice(end), chinese: source.chinese };
+    question.item.sentenceAudio = source.sourceAudio || (source.audioId ? `media:${source.audioId}` : '');
   }
   if (['en-zh', 'listen'].includes(mode)) {
     const field = mode === 'listen' ? 'english' : 'meaning';

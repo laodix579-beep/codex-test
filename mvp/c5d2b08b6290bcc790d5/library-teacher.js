@@ -306,7 +306,8 @@ function packDrawer(snapshot, preview = false) {
     .sort((left, right) => ['word', 'phrase', 'sentence'].indexOf(left.kind) - ['word', 'phrase', 'sentence'].indexOf(right.kind));
   const modeItemIds = packModeSettings(pack, items);
   const modesFor = item => practiceModes.map(mode => {
-    const eligible = item.status === 'published' && practiceEligible(item, mode, { phraseDictation: true });
+    const eligible = item.status === 'published' && practiceEligible(item, mode,
+      { phraseDictation: true, relatedItems: snapshot.items });
     const checked = modeItemIds[mode]?.includes(item.id) || false;
     return `<label title="${q(modes[mode])} · ${q(item.english)}"><input type="checkbox" name="packModeItem" value="${mode}|${q(item.id)}"
       data-mode-eligible="${eligible}"${checked ? ' checked' : ''}${eligible && chosen.has(item.id) ? '' : ' disabled'}>
@@ -324,13 +325,13 @@ function packDrawer(snapshot, preview = false) {
         <div class="lb-pack-picker-filters"><input type="search" id="lb-pack-search" placeholder="搜索英文、中文或分类" aria-label="搜索教学包内容">
           <select id="lb-pack-category" aria-label="按我的分类筛选">${folderOptions(snapshot, '', '全部分类')}</select>
           <select id="lb-pack-kind" aria-label="按类型筛选"><option value="">全部类型</option>${Object.entries(kindNames).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}</select></div>
-        <small id="lb-pack-visible">勾选内容，再勾选该内容可以练习的模式。音频和填空条件不满足时会自动禁用。</small>
+        <small id="lb-pack-visible">勾选内容与练习模式。有例句且能匹配卡片英文的单词，可用卡片单词进行短句填空；需要音频的模式会按录音情况启用。</small>
         <div class="lb-pack-bulk"><strong>批量设置给已选内容</strong><div>${practiceModes.map(mode => `<label title="${q(modes[mode])}"><input type="checkbox" name="bulkPackMode" value="${mode}">${shortModes[mode]}</label>`).join('')}
           <button type="button" class="button quiet" data-action="apply-pack-modes">应用</button></div></div>
         <div class="lb-pack-matrix" id="lb-pack-picker"><div class="lb-pack-matrix-head"><span>内容 · 加入教学包</span>${practiceModes.map(mode => `<span title="${q(modes[mode])}">${shortModes[mode]}</span>`).join('')}</div>
-          ${items.filter(item => item.status === 'published' || chosen.has(item.id)).map(item => `<div class="lb-pack-matrix-row" data-pack-item data-kind="${q(item.kind)}" data-category="${q(item.categoryId)}" data-search="${q(normalize(`${item.english} ${item.meaning} ${item.category}`))}">
+      ${items.filter(item => item.status === 'published' || chosen.has(item.id)).map(item => `<div class="lb-pack-matrix-row" data-pack-item data-kind="${q(item.kind)}" data-category="${q(item.categoryId)}" data-search="${q(normalize(`${item.english} ${item.meaning} ${item.category} ${item.example} ${item.exampleZh}`))}">
             <label class="lb-pack-content"><input type="checkbox" name="itemId" value="${q(item.id)}"${chosen.has(item.id) ? ' checked' : ''}${item.status !== 'published' ? ' disabled' : ''}>
-              <span><strong>${q(item.english)}</strong><small>${q(item.meaning)} · ${kindNames[item.kind] || '内容'} · ${q(item.category || '未分类')}</small></span></label>
+              <span><strong>${q(item.english)}</strong><small>${q(item.meaning)} · ${kindNames[item.kind] || '内容'} · ${q(item.category || '未分类')}${practiceEligible(item, 'cloze', { relatedItems: snapshot.items }) ? ' · 短句填空会挖空此词' : ''}</small></span></label>
             ${modesFor(item)}</div>`).join('') || `<div class="lb-pack-empty">${empty('请先发布教学内容。')}</div>`}</div>
         <div class="lb-preview" id="lb-pack-mode-preview">已选模式的可用题数会显示在这里。</div></div>
         <div class="lb-note">已分配版本会保留；编辑后如需更新学生看到的内容，请重新分配。</div></form>`,
@@ -342,14 +343,15 @@ function packDrawer(snapshot, preview = false) {
 function collectDrawer() {
   const selected = state.drawer.ids.map(id => words.find(word => word.id === id)).filter(Boolean);
   const available = mode => selected.some(word => practiceEligible({ kind: systemKind(word), english: word.word,
-    meaning: word.meaning, status: 'published', sourceAudio: word.audio || '' }, mode, { phraseDictation: true }));
+    meaning: word.meaning, example: word.example, exampleZh: word.exampleZh,
+    status: 'published', sourceAudio: word.audio || '', sourceSentenceAudio: word.sentenceAudio || '' }, mode, { phraseDictation: true }));
   const defaultSelected = mode => available(mode)
     && (mode !== 'dictation' || selected.every(word => systemKind(word) === 'word'));
   return drawerShell('收录系统内容', `已选 ${selected.length} 条。设置这批内容的默认练习模式，可在教学包里逐条调整。`,
     `<form id="lb-collect-form" class="lb-form"><div class="lb-field"><label>可练习模式</label>
       <div class="lb-check-grid">${practiceModes.map(mode => `<label><input type="checkbox" name="collectMode" value="${mode}"${defaultSelected(mode) ? ' checked' : ''}${available(mode) ? '' : ' disabled'}>
         ${q(modes[mode])}${available(mode) ? '' : ' · 暂不可用'}</label>`).join('')}</div>
-      <small>单词和短语仅开放符合内容及音频条件的模式；短句填空需先设置有效的挖空范围。</small></div>
+      <small>卡片例句能唯一匹配单词时，可用卡片单词进行短句填空；独立短句仍需设置有效挖空范围。</small></div>
       <div class="lb-note">此设置作为收录素材的默认值。创建教学包时可以批量应用，也可以单独调整每个词的模式。</div></form>`,
     '<button class="button" type="button" data-action="close-drawer">取消</button><button class="button primary" type="button" data-action="confirm-collect">收录到我的内容</button>');
 }
@@ -471,30 +473,33 @@ function practiceTable(snapshot) {
     <p class="lb-tip">练习可重复作答。教学包内设置的模式随包分配；独立练习配置可跨内容组合。作业与考试的截止时间和评分仍在「作业布置」设置。</p>`;
 }
 
-function practiceMatrix(items, selected, name, title) {
+function practiceMatrix(items, selected, name, title, relatedItems = items) {
   return `<div class="lb-field"><label>${title}</label>
     <div class="lb-practice-matrix" data-practice-matrix><div class="lb-practice-matrix-head"><span>英文 / 中文</span>
       ${practiceModes.map(mode => `<span>${q(modes[mode])}</span>`).join('')}</div>
-      ${items.map(item => `<div class="lb-practice-matrix-row" data-practice-item data-category="${q(item.categoryId)}"
-        data-search="${q(normalize(`${item.english} ${item.meaning} ${item.category}`))}">
-        <div><strong>${q(item.english)}</strong><small>${q(item.meaning)} · ${kindNames[item.kind]}${item.kind === 'sentence' ? practiceEligible(item, 'cloze') ? ' · 已审核挖空' : ' · 待设置填空范围' : ''}</small></div>
+        ${items.map(item => `<div class="lb-practice-matrix-row" data-practice-item data-category="${q(item.categoryId)}"
+        data-search="${q(normalize(`${item.english} ${item.meaning} ${item.category} ${item.example} ${item.exampleZh}`))}">
+        <div><strong>${q(item.english)}</strong><small>${q(item.meaning)} · ${kindNames[item.kind]}${practiceEligible(item, 'cloze', { relatedItems })
+          ? item.kind === 'sentence' ? ' · 已审核挖空' : ' · 卡片例句可填空'
+          : item.kind === 'sentence' ? ' · 待设置填空范围' : ''}</small></div>
         ${practiceModes.map(mode => `<label title="${q(modes[mode])} · ${q(item.english)}"><input type="checkbox" name="${name}" value="${mode}|${q(item.id)}"
-          ${selected?.[mode]?.includes(item.id) ? 'checked' : ''} ${practiceEligible(item, mode, { phraseDictation: true }) ? '' : 'disabled'}>
+          ${selected?.[mode]?.includes(item.id) ? 'checked' : ''} ${practiceEligible(item, mode, { phraseDictation: true, relatedItems }) ? '' : 'disabled'}>
           <span class="sr-only">${q(modes[mode])} ${q(item.english)}</span></label>`).join('')}</div>`).join('') || empty('暂无可选内容。请先收录、审核并发布教学素材。')}</div></div>`;
 }
 
 function practiceDrawer(snapshot) {
   const plan = teacherPracticePlans(snapshot.data).find(row => row.id === state.drawer.id) || {};
-  const eligible = snapshot.items.filter(item => item.status === 'published' && (item.audioId || item.sourceAudio));
+  const eligible = snapshot.items.filter(item => practiceModes.some(mode => practiceEligible(item, mode,
+    { phraseDictation: true, relatedItems: snapshot.items })));
   const people = roster(snapshot.data);
   return drawerShell(plan.id ? '编辑练习配置' : '新建练习配置',
     '先勾选内容与练习模式，再选择班级或学生。老师分配后，学生端才会出现题目。',
     `<form id="lb-practice-form" class="lb-form"><div class="lb-field"><label for="lb-practice-title">方案名称 *</label>
       <input id="lb-practice-title" name="title" required maxlength="80" value="${q(plan.title)}" placeholder="例如：本周问候与介绍"></div>
-      <div class="lb-note">单词和短语可进入四种词汇模式；“单词听写”中的短语需老师明确勾选。短句填空只接受已发布、有整句录音和有效挖空范围的短句。</div>
+      <div class="lb-note">单词卡已有例句且能唯一匹配卡片英文时，可用卡片单词作为填空答案；独立短句仍需设置有效挖空范围。需要录音的其他模式会按录音情况启用。</div>
       <div class="lb-pack-picker-filters"><input id="lb-practice-search" type="search" placeholder="搜索英文、中文或我的分类" aria-label="搜索练习内容">
         <select id="lb-practice-category" aria-label="按我的分类筛选">${folderOptions(snapshot, '', '全部分类')}</select></div>
-      ${practiceMatrix(eligible, plan.modeItemIds, 'modeItem', '① 选择内容与练习模式')}
+      ${practiceMatrix(eligible, plan.modeItemIds, 'modeItem', '① 选择内容与练习模式', snapshot.items)}
       <div class="lb-preview" id="lb-practice-preview">勾选内容后显示五种模式可用题数。</div>
       <div class="lb-field"><label>② 分配到班级（可多选）</label><div class="lb-check-grid">${snapshot.data.classes.map(group => `<label><input type="checkbox" name="classId" value="${q(group.id)}">${q(group.name)} · ${members(snapshot.data, group.id).length} 人</label>`).join('')}</div></div>
       <div class="lb-field"><label>直接分配给学生（选填）</label><div class="lb-check-grid lb-students">${people.map(student => `<label><input type="checkbox" name="studentId" value="${q(student.id)}">${q(student.name)}</label>`).join('')}</div></div>
@@ -504,7 +509,7 @@ function practiceDrawer(snapshot) {
         <div class="lb-field"><label>选择要调整的学生</label><div class="lb-check-grid lb-students">${people.map(student => `<label><input type="checkbox" name="adjustmentId" value="${q(student.id)}">${q(student.name)}</label>`).join('')}</div></div>
         <div class="lb-field"><label for="lb-practice-adjustment">调整方式</label><select id="lb-practice-adjustment" name="adjustmentMode">
           <option value="supplement">补充练习</option><option value="replace">替换本次练习</option></select></div>
-        ${practiceMatrix(eligible, null, 'extraModeItem', '选择补充 / 替换内容与模式')}</details>
+        ${practiceMatrix(eligible, null, 'extraModeItem', '选择补充 / 替换内容与模式', snapshot.items)}</details>
       <div class="lb-note">保存草稿不会开放给学生；“确认并分配”会保存当前版本及题目快照。旧版本的分配可在列表中撤回。</div></form>`,
     '<button class="button" type="button" data-action="save-practice">保存草稿</button><button class="button primary" type="button" data-action="publish-practice">确认并分配</button>');
 }
