@@ -23,6 +23,23 @@ let mediaUrls = [];
 let renderToken = 0;
 const focusAnswer = bindAnswerFocus(content);
 
+function reviewAudio(question) {
+  const source = question.mode === 'cloze'
+    ? question.item?.sentenceAudio || question.item?.audio
+    : question.item?.audio || question.item?.sentenceAudio;
+  if (!source) return '';
+  const audioSource = source.startsWith('media:')
+    ? `data-media-id="${esc(source.slice(6))}"`
+    : `src="${esc(url(source))}"`;
+  return `<audio class="cw-result-review-audio" preload="none" hidden ${audioSource}
+      aria-label="${esc(question.word || '练习内容')}发音"></audio>
+    <button class="cw-result-audio" type="button" data-result-audio
+      aria-label="播放${esc(question.word || '正确答案')}发音" title="播放发音">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+        <path d="m11 4-6 5H2v6h3l6 5zM16 8a6 6 0 0 1 0 8m3-12a11 11 0 0 1 0 16"></path>
+      </svg></button>`;
+}
+
 function readRoute() {
   const params = new URLSearchParams(location.search);
   const requestedMode = params.get('mode');
@@ -155,7 +172,6 @@ function showMarkup(html, plays = 0, correct = false) {
 
 function render(playNewQuestion = false, playCorrect = false) {
   const { mode, packId, size, allowAnswerReveal } = route;
-  content.classList.toggle('cw-teacher-assigned-practice', Boolean(exercise && packId));
   if (!exercise) {
     showMarkup(center());
     return;
@@ -196,12 +212,18 @@ function render(playNewQuestion = false, playCorrect = false) {
       const submittedText = Array.isArray(submitted) ? submitted.join(' / ') : String(submitted ?? '').trim();
       const expected = question.mode === 'en-zh' ? esc(question.expected) : esc(expandedEnglish(question.expected));
       const answerView = question.mode === 'cloze'
-        ? `${esc(expandedEnglish(question.context.before))}<strong>${expected}</strong>${esc(expandedEnglish(question.context.after))}`
-        : `<strong>${expected}</strong>`;
+        ? `${esc(expandedEnglish(question.context.before))}${expected}${esc(expandedEnglish(question.context.after))}`
+        : expected;
+      const answerStatus = exercise.graded[question.id] === false ? 'cw-review-wrong' : 'cw-review-unanswered';
+      const phonetic = question.item?.ipa ? `<small class="cw-result-review-ipa">${esc(question.item.ipa)}</small>` : '';
       return `<li class="cw-result-review-item"><div class="cw-result-review-heading">
         <strong>${esc(prompt || question.word)}</strong><span>${status}</span></div>
-        ${submittedText ? `<p><small>你的答案</small>${esc(submittedText)}</p>` : ''}
-        <p><small>正确答案</small>${answerView}</p></li>`;
+        <div class="cw-result-review-answers">
+          <div class="cw-result-review-answer"><small>你的答案</small>
+            <span class="cw-result-review-value ${answerStatus}">${submittedText ? esc(submittedText) : '未作答'}</span></div>
+          <div class="cw-result-review-answer"><small>正确答案</small>
+            <span class="cw-result-review-correct-line"><span class="cw-review-correct">${answerView}</span>${phonetic}${reviewAudio(question)}</span></div>
+        </div></li>`;
     }).join('');
     const review = packId ? `<button class="button quiet cw-result-review-toggle" type="button"
         data-practice="review-toggle" aria-controls="cw-result-review" aria-expanded="false">${reviewLabel}（${reviewQuestions.length}）</button>
@@ -379,6 +401,15 @@ content.addEventListener('click', event => {
     const expanded = !reviewPanel.hidden;
     button.setAttribute('aria-expanded', String(expanded));
     button.textContent = expanded ? '收起答题回顾' : `查看错题与正确答案（${exercise.questions.filter(question => exercise.graded[question.id] !== true).length}）`;
+    return;
+  }
+  if (button.hasAttribute('data-result-audio')) {
+    const audio = button.closest('.cw-result-review-answer')?.querySelector('audio');
+    stopRecording(reusableAudio);
+    content.querySelectorAll('.cw-result-review-audio').forEach(other => {
+      if (other !== audio) stopRecording(other);
+    });
+    if (audio) playRecording(audio);
     return;
   }
   if (!exercise) {
