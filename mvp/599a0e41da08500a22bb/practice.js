@@ -1,0 +1,427 @@
+import { $, badge, empty, esc, showMessage, url } from './shell.js';
+import { categories } from './catalog.js';
+import { expandedEnglish, isAnswered, isCorrect, modes, practiceModes, shuffle } from './questions.js';
+import { correctAnswerView, questionClick, questionView, registerMediaFallback, tileImage } from './question-view.js';
+import { playCorrectRecording, playRecording, replaceAudio, stopRecording } from './question-audio.js';
+import { bindAnswerFocus, bindStudyShortcuts, clearWrongAnswer, enteredAnswer, markWrongAnswer, practiceEffect } from './study-interactions.js';
+import { studentPlans, studiedIds } from './library-data.js';
+import { assignedQuestion, recordPractice, studentPracticeAllocations, studentPracticeItems } from './practice-data.js';
+import { mediaUrl } from './library-media.js';
+import { read } from './store.js';
+
+const content = $('#content');
+const defaultSize = 10;
+const base = 'student/practice/';
+const modeSymbols = { cloze: '✎', 'zh-en': '中', 'en-zh': 'A', listen: '♫', dictation: '✍' };
+const identity = globalThis.LaokSession.student()?.id || 'personal';
+let route;
+let exercise;
+let feedback = '';
+let reusableAudio;
+let redo;
+let mediaUrls = [];
+let renderToken = 0;
+const focusAnswer = bindAnswerFocus(content);
+
+function readRoute() {
+  const params = new URLSearchParams(location.search);
+  const requestedMode = params.get('mode');
+  const mode = Object.hasOwn(modes, requestedMode) ? requestedMode : '';
+  const planId = params.get('plan') || '';
+  const packId = params.get('pack') || '';
+  const requested = Number(params.get('count'));
+  const size = Number.isSafeInteger(requested) && requested > 0 ? requested : defaultSize;
+  const data = read();
+  const selectedPack = packId ? studentPlans(data, identity).find(row => row.id === packId) : null;
+  const allowAnswerReveal = !packId || Boolean(selectedPack
+    && (selectedPack.answerRevealModes?.[mode] ?? selectedPack.allowAnswerReveal !== false));
+  const revisions = studentPracticeAllocations(data, identity).filter(row => !planId || row.id === planId)
+    .map(row => row.id).sort().join(',');
+  const packVersion = packId ? studentPlans(data, identity).find(row => row.id === packId)?.packVersion || '' : '';
+  const flow = params.get('flow') === '1';
+  const runId = params.get('run') || '';
+  const key = `laok-practice:v2:${identity}:${mode}:${size}:${planId}:${packId}:${packVersion}:${allowAnswerReveal}:${flow}:${runId}:${revisions}`;
+  return { mode, planId, packId, packVersion, allowAnswerReveal, flow, runId, size, key };
+}
+
+function availablePackModes(data, packId) {
+  return practiceModes.filter(mode => studentPracticeItems(data, identity, mode, '', packId).length);
+}
+
+function center() {
+  const data = read();
+  const plans = studentPlans(data, identity);
+  const selectedPack = route.packId ? plans.find(row => row.id === route.packId) : null;
+  const counts = Object.fromEntries(practiceModes.map(mode =>
+    [mode, route.packId && !selectedPack ? 0
+      : studentPracticeItems(data, identity, mode, '', selectedPack?.id || '').length]));
+  const descriptions = { cloze: '听整句，在句子里填写缺少的英文',
+    'zh-en': '看中文，写出对应英文', 'en-zh': '听英文，选择中文意思',
+    listen: '听录音，选择听到的英文', dictation: '听清发音，写出单词' };
+  const teacherSection = selectedPack ? `<section class="panel cw-teacher-plans cw-selected-pack"><div class="cw-teacher-plans-head">
+    <div><h2>正在练习：${esc(selectedPack.packTitle)}</h2><p>本页题目只使用这个教学包中已开放练习的内容。</p></div>
+    <a href="${url('student/lessons/')}">更换教学包</a></div>
+    <div class="cw-selected-pack-meta">${selectedPack.items.length} 条教学内容 · ${selectedPack.adjusted ? '老师为你做了个别调整' : '老师统一安排'}</div></section>`
+    : route.packId ? `<section class="panel cw-teacher-plans"><div class="cw-teacher-plans-head">
+      <div><h2>教学包暂不可用</h2><p>这个教学包可能已撤回或不在开放日期内。</p></div>
+      <a href="${url('student/lessons/')}">查看老师教的 →</a></div></section>`
+    : plans.length ? `<section class="panel cw-teacher-plans"><div class="cw-teacher-plans-head">
+    <div><h2>老师教的</h2><p>李老师为你安排的教学内容</p></div>
+    <a href="${url('student/lessons/')}">查看全部 →</a></div>
+    <div class="cw-teacher-plan-grid">${plans.slice(0, 3).map(plan => {
+      const done = studiedIds(data, identity, plan.id).filter(id => plan.items.some(item => item.id === id)).length;
+      const practiceUrl = url(`student/practice/?${new URLSearchParams({ pack: plan.id, flow: '1' })}`);
+      const lessonUrl = url(`student/lessons/?${new URLSearchParams({ plan: plan.id })}`);
+      return `<article><strong>${esc(plan.packTitle)}</strong>
+        <span>${plan.items.length} 条内容 · 已学 ${done} 条${plan.adjusted ? ' · 为你调整' : ''}</span>
+        <a class="button primary" href="${practiceUrl}">开始练习 →</a><a class="cw-plan-cards-link" href="${lessonUrl}">浏览词卡</a></article>`;
+    }).join('')}</div></section>` : '';
+  return `<section class="cw-center-hero">
+    <div class="cw-hero-student" aria-hidden="true">${tileImage(categories[0].image)}</div>
+    <div><h1>学习中心</h1><p>听一听、想一想，跟着老师的安排快乐练习。</p></div>
+    <div class="cw-hero-books" aria-hidden="true">${tileImage(categories.find(category => category.id === 'C03')?.image)}</div>
+    </section>${teacherSection}
+    <section class="panel cw-center-panel"><div class="cw-center-heading">
+      <div><h2>${selectedPack ? `${esc(selectedPack.packTitle)} · 选择练习方式` : '选择一种方式，开始练习'}</h2>
+        <p>${selectedPack ? '按顺序练习此教学包中已开放的模式，也可以从题目页返回后自行选择。' : '题目来自老师为你分配的练习内容。'}</p></div>
+      <label class="inline-field">每次题数 <input type="number" min="1" max="100" id="practice-count" value="${Math.min(route.size, 100)}"></label></div>
+      <div class="cw-assigned-mode-grid" role="group" aria-label="五种练习模式">${practiceModes.map((id, index) =>
+        `<article class="cw-assigned-mode" data-mode="${id}"><span class="cw-assigned-icon" aria-hidden="true">${modeSymbols[id]}</span>
+          <small>0${index + 1} · ${id === 'cloze' ? '短句应用' : '单词与短语'}</small><h3>${modes[id]}</h3>
+          <p>${descriptions[id]}</p><div class="cw-assigned-foot"><strong>${counts[id]} 题可练</strong>
+          <button class="button ${counts[id] ? 'primary' : 'quiet'}" type="button" data-practice-start="${id}" ${counts[id] ? '' : 'disabled'}>
+            ${counts[id] ? '开始练习 →' : selectedPack ? '此模式未开放' : '等待老师分配'}</button></div></article>`).join('')}</div>
+      ${Object.values(counts).some(Boolean) ? '' : `<p class="cw-assigned-empty" role="status">${selectedPack
+        ? '这个教学包暂时没有可练习的内容。可以查看词卡，或请老师为教学包配置练习模式。'
+        : '老师还没有分配练习内容。你可以先查看「老师教的」或等待老师安排。'}</p>`}
+      ${selectedPack ? `<a class="button quiet cw-view-pack-cards" href="${url(`student/lessons/?${new URLSearchParams({ plan: selectedPack.id })}`)}">先浏览这个教学包的词卡</a>` : ''}
+    </section>`;
+}
+
+function newExercise() {
+  const { mode, planId, packId, size } = route;
+  const pool = studentPracticeItems(read(), identity, mode, planId, packId);
+  const questions = shuffle(pool).slice(0, size).map((item, index) => assignedQuestion(item, mode, index, pool));
+  return { questions, index: 0, answers: {}, graded: {}, finished: false, recorded: false };
+}
+
+function save() {
+  try {
+    sessionStorage.setItem(route.key, JSON.stringify(exercise));
+  } catch {
+    // The current exercise remains available in memory.
+  }
+}
+
+function load() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(route.key));
+    if (saved?.questions?.length) return saved;
+  } catch {
+    // Start a new independent attempt.
+  }
+  return newExercise();
+}
+
+async function hydrateMedia(root, token) {
+  const media = [...root.querySelectorAll('[data-media-id]')];
+  await Promise.all(media.map(async element => {
+    const value = await mediaUrl(element.dataset.mediaId).catch(() => '');
+    if (token !== renderToken || !element.isConnected) { if (value) URL.revokeObjectURL(value); return; }
+    if (value) { mediaUrls.push(value); element.src = value; }
+    else if (element instanceof HTMLAudioElement) {
+      const error = element.closest('.cw-audio')?.querySelector('.cw-media-error');
+      if (error) { error.textContent = '录音文件暂未加载，请联系老师检查本机上传文件。'; error.hidden = false; }
+    }
+  }));
+}
+
+function showMarkup(html, plays = 0, correct = false) {
+  stopRecording(reusableAudio);
+  mediaUrls.forEach(value => URL.revokeObjectURL(value)); mediaUrls = [];
+  const token = ++renderToken;
+  content.innerHTML = html;
+  const fresh = content.querySelector('audio');
+  const audio = fresh?.dataset.mediaId ? fresh : replaceAudio(content, reusableAudio);
+  if (audio) {
+    reusableAudio = audio;
+  }
+  hydrateMedia(content, token).then(() => {
+    if (token !== renderToken || !audio?.isConnected || !audio.src) return;
+    if (correct) playCorrectRecording(audio);
+    else if (plays) playRecording(audio, plays);
+  });
+}
+
+function render(playNewQuestion = false, playCorrect = false) {
+  const { mode, packId, size, allowAnswerReveal } = route;
+  if (!exercise) {
+    showMarkup(center());
+    return;
+  }
+  const total = exercise.questions.length;
+  const returnQuery = new URLSearchParams({ count: size });
+  if (packId) returnQuery.set('pack', packId);
+  const back = `<a class="button quiet" data-practice-center href="${url(base + '?' + returnQuery)}">${packId ? '← 返回模式选择' : '← 学习中心'}</a>`;
+  const selectedPack = packId ? studentPlans(read(), identity).find(row => row.id === packId) : null;
+  const title = `<div class="cw-practice-title">${back}<h1>${selectedPack ? `${esc(selectedPack.packTitle)} · ` : ''}${modes[mode]}${selectedPack ? ' · 教学包练习' : ' · 自主练习'}</h1>${badge(selectedPack ? '老师分配的内容' : '自主练习')}</div>`;
+  if (!total) {
+    showMarkup(title + empty('老师还没有为你分配这一模式的练习内容。请返回学习中心。'));
+    return;
+  }
+  if (exercise.finished) {
+    const correct = exercise.questions.filter(question => exercise.graded[question.id] === true).length;
+    const accuracy = Math.round(correct / total * 100);
+    const reviewQuestions = exercise.questions.filter(question => exercise.graded[question.id] !== true);
+    const sequence = route.flow && packId ? availablePackModes(read(), packId) : [];
+    const nextMode = sequence[sequence.indexOf(mode) + 1];
+    const returnQuery = new URLSearchParams({ count: size });
+    if (packId) returnQuery.set('pack', packId);
+    const returnLabel = packId ? '返回模式选择' : '返回练习中心';
+    const returnLink = `<a class="button quiet" data-practice-center href="${url(base + '?' + returnQuery)}">${returnLabel}</a>`;
+    const nextMessage = route.flow
+      ? nextMode ? `下一项练习：${modes[nextMode]}` : '这个教学包已完成全部开放模式。'
+      : '本次练习已完成，可以重新练习或返回练习中心。';
+    const nextAction = route.flow && nextMode
+      ? `<button class="button primary" type="button" data-practice="next-mode">继续：${modes[nextMode]} →</button>`
+      : returnLink;
+    const result = `答对 ${correct} / ${total} 题 · 正确率 ${accuracy}%`;
+    const reviewLabel = route.allowAnswerReveal ? '查看错题与正确答案' : '查看答题回顾';
+    const reviewRows = reviewQuestions.map(question => {
+      const status = exercise.graded[question.id] === false ? '本题答错' : '本题未提交';
+      const prompt = question.mode === 'en-zh' ? question.word
+        : question.mode === 'cloze' ? question.context?.chinese : question.meaning;
+      const submitted = exercise.answers[question.id];
+      const submittedText = Array.isArray(submitted) ? submitted.join(' / ') : String(submitted ?? '').trim();
+      const expected = question.mode === 'en-zh' ? esc(question.expected) : esc(expandedEnglish(question.expected));
+      const answerView = question.mode === 'cloze'
+        ? `${esc(expandedEnglish(question.context.before))}<strong>${expected}</strong>${esc(expandedEnglish(question.context.after))}`
+        : `<strong>${expected}</strong>`;
+      return `<li class="cw-result-review-item"><div class="cw-result-review-heading">
+        <strong>${esc(prompt || question.word)}</strong><span>${status}</span></div>
+        ${submittedText ? `<p><small>你的答案</small>${esc(submittedText)}</p>` : ''}
+        ${route.allowAnswerReveal ? `<p><small>正确答案</small>${answerView}</p>`
+          : '<p class="cw-review-locked">老师暂未开放查看正确答案。</p>'}</li>`;
+    }).join('');
+    const review = packId ? `<button class="button quiet cw-result-review-toggle" type="button"
+        data-practice="review-toggle" aria-controls="cw-result-review" aria-expanded="false">${reviewLabel}（${reviewQuestions.length}）</button>
+      <section class="cw-result-review" id="cw-result-review" aria-label="答题回顾" hidden>
+        <h3>错题与未作答题回顾</h3>${reviewQuestions.length
+          ? `<ol class="cw-result-review-list">${reviewRows}</ol>`
+          : '<p class="cw-review-all-correct">本次全部答对，没有需要回顾的错题。</p>'}
+      </section>` : '';
+    showMarkup(title + `<section class="panel cw-practice-panel cw-practice-completion" data-practice-layout="${mode}">
+      <div class="cw-progress"><strong>本模式已完成</strong><progress aria-label="练习进度" max="${total}" value="${total}"></progress></div>
+      <div class="cw-completion-summary"><span class="cw-completion-mark" aria-hidden="true">✓</span>
+        <div><h2>练习完成</h2><p>${result}</p></div></div>
+      ${review}
+      <div class="cw-completion-next"><p>${nextMessage}</p></div>
+      <div class="cw-practice-controls cw-practice-completion-controls">
+        <button class="button quiet" type="button" data-practice="restart">再练一次</button>${nextAction}
+      </div></section>`);
+    return;
+  }
+  const item = exercise.questions[exercise.index];
+  const repeating = redo?.id === item.id;
+  const solved = exercise.graded[item.id] === true && !repeating;
+  const submitted = Boolean(packId && typeof exercise.graded[item.id] === 'boolean' && !repeating);
+  const plays = playNewQuestion && !solved && practiceModes.includes(mode) ? 2 : 0;
+  showMarkup(title + `<section class="panel cw-practice-panel" data-practice-layout="${mode}">
+    <div class="cw-progress"><strong>第 ${exercise.index + 1} / ${total} 题</strong>
+    <progress aria-label="小测进度" max="${total}" value="${exercise.index + 1}"></progress></div>
+    <form id="cw-practice-form">${submitted
+      ? '<p class="cw-submission-ack" data-practice-solved="true" role="status">答案已提交，可继续下一题或选择修改重做。</p>'
+      : solved ? allowAnswerReveal ? correctAnswerView(item)
+        : '<p class="cw-correct-locked" data-practice-solved="true" role="status">✓ 回答正确，已记录。</p>'
+      : questionView(item, repeating ? redo.answer : exercise.answers[item.id], {practice: true})}</form>
+    <div class="cw-practice-controls${allowAnswerReveal ? '' : ' cw-practice-controls-no-reveal'}">
+      <button class="button quiet" type="button" data-practice="previous" data-study-key="previous" aria-keyshortcuts="ArrowLeft"${exercise.index ? '' : ' disabled'}>上一题</button>
+      ${allowAnswerReveal ? '<button class="button quiet" type="button" data-practice="reveal" data-study-key="reveal" aria-keyshortcuts="ArrowDown">显示答案</button>' : ''}
+      ${submitted ? '<button class="button primary" type="button" data-practice="redo">修改重做</button>'
+        : solved ? '<button class="button primary" type="button" data-practice="redo">再做一遍</button>'
+        : '<button class="button primary" type="submit" form="cw-practice-form" data-study-key="check" aria-keyshortcuts="Space">提交答案</button>'}
+      <button class="button quiet" type="button" data-practice="next" data-study-key="next" aria-keyshortcuts="${solved || submitted ? 'ArrowRight Space' : 'ArrowRight'}">${exercise.index + 1 === total ? '完成小测' : '下一题'}</button>
+    </div><p class="cw-feedback" id="cw-practice-feedback" aria-live="polite">${esc(feedback || (allowAnswerReveal ? '' : '老师暂未开放查看答案。'))}</p></section>`, plays, playCorrect);
+  if (!packId && (repeating ? redo.wrong : exercise.graded[item.id] === false)) markWrongAnswer(content);
+  focusAnswer();
+}
+
+function openRoute() {
+  route = readRoute();
+  if (route.flow && route.packId && !route.runId) {
+    const params = new URLSearchParams(location.search);
+    params.set('run', `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+    history.replaceState(null, '', url(base + '?' + params));
+    route = readRoute();
+  }
+  if (route.flow && route.packId && !route.mode) {
+    const mode = availablePackModes(read(), route.packId)[0];
+    if (mode) {
+      const maximum = studentPracticeItems(read(), identity, mode, '', route.packId).length;
+      const params = new URLSearchParams({ pack: route.packId, flow: '1', run: route.runId,
+        mode, count: Math.min(route.size, maximum) });
+      history.replaceState(null, '', url(base + '?' + params));
+      route = readRoute();
+    }
+  }
+  exercise = practiceModes.includes(route.mode) ? load() : null;
+  redo = null;
+  feedback = '';
+  if (exercise) save();
+  render(true);
+}
+
+function goTo(next) {
+  history.pushState(null, '', next);
+  openRoute();
+  window.scrollTo(0, 0);
+}
+
+async function moveQuestion(step) {
+  if (exercise.finished) return;
+  const next = exercise.index + step;
+  if (next < 0) return;
+  redo = null;
+  exercise.finished = next === exercise.questions.length;
+  if (!exercise.finished) exercise.index = next;
+  if (exercise.finished && !exercise.recorded) {
+    try {
+      await recordPractice(identity, route.mode, exercise.questions, exercise.graded);
+      exercise.recorded = true;
+    } catch {
+      showMessage('本次练习已完成，但进度暂未保存。', true);
+    }
+  }
+  feedback = '';
+  save();
+  render(true);
+}
+
+if (!globalThis.LaokSession.student()) {
+  for (const link of $('#workspace').querySelectorAll('a[href*="student.html?session=student"]')) {
+    link.href = link.href.replace('?session=student', '');
+  }
+}
+$('#workspace').hidden = false;
+registerMediaFallback(content);
+bindStudyShortcuts(content);
+openRoute();
+window.addEventListener('popstate', openRoute);
+window.addEventListener('pagehide', () => stopRecording(reusableAudio));
+
+content.addEventListener('input', ({ target, inputType }) => {
+  if (target.name !== 'answer' || !exercise || exercise.finished) return;
+  const item = exercise.questions[exercise.index];
+  if (redo?.id === item.id) {
+    redo.answer = enteredAnswer(target, content);
+    redo.wrong = false;
+  } else {
+    exercise.answers[item.id] = enteredAnswer(target, content);
+    delete exercise.graded[item.id];
+    save();
+  }
+  feedback = '';
+  $('#cw-practice-feedback').textContent = '';
+  clearWrongAnswer(target);
+  if (target.type === 'text') practiceEffect(inputType?.startsWith('delete') ? 'backspace' : 'key', content);
+});
+content.addEventListener('submit', event => {
+  if (event.target.id !== 'cw-practice-form') return;
+  event.preventDefault();
+  const item = exercise.questions[exercise.index];
+  const repeating = redo?.id === item.id;
+  if (exercise.graded[item.id] === true && !repeating) return;
+  if (route.packId && typeof exercise.graded[item.id] === 'boolean' && !repeating) return;
+  const answer = repeating ? redo.answer : exercise.answers[item.id];
+  if (!isAnswered(answer)) feedback = '请先作答。';
+  else {
+    const correct = isCorrect(item, answer);
+    if (repeating && route.packId) {
+      exercise.graded[item.id] = correct;
+      redo = null;
+      save();
+    } else if (repeating) redo.wrong = !correct;
+    else {
+      exercise.graded[item.id] = correct;
+      save();
+    }
+    stopRecording(reusableAudio);
+    if (route.packId) {
+      feedback = '';
+      render();
+      return;
+    }
+    practiceEffect(correct ? 'correct' : 'wrong', content);
+    if (correct) {
+      redo = null;
+      feedback = '';
+      render(false, true);
+      return;
+    }
+    markWrongAnswer(content);
+    feedback = route.allowAnswerReveal ? '再想一想，或点击「显示答案」。' : '老师暂未开放查看答案。';
+  }
+  $('#cw-practice-feedback').textContent = feedback;
+});
+content.addEventListener('click', event => {
+  const back = event.target.closest('[data-practice-center]');
+  if (back && event.button === 0 && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
+    event.preventDefault();
+    goTo(back.href);
+    return;
+  }
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.practice === 'review-toggle') {
+    const reviewPanel = content.querySelector('#cw-result-review');
+    if (!reviewPanel) return;
+    reviewPanel.hidden = !reviewPanel.hidden;
+    const expanded = !reviewPanel.hidden;
+    button.setAttribute('aria-expanded', String(expanded));
+    button.textContent = expanded ? '收起答题回顾' : `${route.allowAnswerReveal ? '查看错题与正确答案' : '查看答题回顾'}（${exercise.questions.filter(question => exercise.graded[question.id] !== true).length}）`;
+    return;
+  }
+  if (!exercise) {
+    if (button.dataset.practiceStart) {
+      const count = $('#practice-count').valueAsNumber;
+      const requested = Number.isSafeInteger(count) && count > 0 ? count : defaultSize;
+      const mode = button.dataset.practiceStart;
+      const maximum = studentPracticeItems(read(), identity, mode, '', route.packId).length;
+      if (!maximum) return;
+      const query = new URLSearchParams({ mode, count: Math.min(requested, maximum) });
+      if (route.packId) query.set('pack', route.packId);
+      goTo(url(base + '?' + query));
+    }
+    return;
+  }
+  if (questionClick(button, content)) return;
+  const item = exercise.questions[exercise.index];
+  if (button.dataset.practice === 'reveal' && route.allowAnswerReveal) {
+    feedback = `参考答案：${item.mode === 'en-zh' ? item.expected : expandedEnglish(item.expected)}`;
+    $('#cw-practice-feedback').textContent = feedback;
+  }
+  if (button.dataset.practice === 'previous') moveQuestion(-1);
+  if (button.dataset.practice === 'next') moveQuestion(1);
+  if (button.dataset.practice === 'redo' && (exercise.graded[item.id] === true
+    || (route.packId && typeof exercise.graded[item.id] === 'boolean'))) {
+    redo = { id: item.id, answer: '', wrong: false };
+    feedback = '';
+    render(true);
+  }
+  if (button.dataset.practice === 'restart') {
+    exercise = newExercise();
+    redo = null;
+    feedback = '';
+    save();
+    render(true);
+  }
+  if (button.dataset.practice === 'next-mode' && route.flow && route.packId) {
+    const sequence = availablePackModes(read(), route.packId);
+    const nextMode = sequence[sequence.indexOf(route.mode) + 1];
+    if (!nextMode) return;
+    const maximum = studentPracticeItems(read(), identity, nextMode, '', route.packId).length;
+    const query = new URLSearchParams({ pack: route.packId, flow: '1', run: route.runId,
+      mode: nextMode, count: Math.min(route.size, maximum) });
+    goTo(url(base + '?' + query));
+  }
+});
