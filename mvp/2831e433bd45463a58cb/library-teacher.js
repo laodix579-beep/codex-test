@@ -3,7 +3,7 @@ import { categories } from './catalog.js';
 import { words } from './words.js';
 import { archiveItem, deletePack, allocatePack, categorizeItems, categoryPath, collectSystemWords,
   deleteCategory, generateSentenceDrafts, importItems, packItems, publishItems, revokeAllocations,
-  saveCategory, saveItem, savePack, setAllocationAnswerReveal, systemKind, teacherLibrary } from './library-data.js';
+  saveCategory, saveItem, savePack, setAllocationAnswerReveal, systemItem, systemKind, teacherLibrary } from './library-data.js';
 import { mediaUrl, putMedia, removeMedia } from './library-media.js';
 import { clozeRange, practiceCounts, practiceEligible, savePracticePlan, allocatePractice,
   revokePractice, teacherPracticeAllocations, teacherPracticePlans } from './practice-data.js';
@@ -14,9 +14,10 @@ import { members, roster, watch } from './store.js';
 const content = $('#content');
 const kindNames = { word: '单词', phrase: '短语', sentence: '短句' };
 const state = { tab: 'mine', query: '', kind: '', audio: '', category: '', systemCategory: '', systemSubcategory: '',
-  page: 1, drawer: null, selected: new Set(), systemSelected: new Set(), importRows: [], importName: '' };
+  page: 1, layout: 'cards', drawer: null, selected: new Set(), systemSelected: new Set(), importRows: [], importName: '' };
 let objectUrls = [];
-const clearUrls = () => { objectUrls.forEach(value => URL.revokeObjectURL(value)); objectUrls = []; };
+const cardAudioUrls = new Map();
+const clearUrls = () => { objectUrls.forEach(value => URL.revokeObjectURL(value)); objectUrls = []; cardAudioUrls.clear(); };
 const fmt = value => value ? new Date(value).toLocaleDateString('zh-CN') : '—';
 const status = published => badge(published ? '已发布' : '草稿', published ? 'green' : 'amber');
 const q = value => esc(value ?? '');
@@ -69,37 +70,104 @@ function filterBar(snapshot, system = false) {
     <select id="lb-kind" aria-label="内容类型"><option value="">全部类型</option>
       ${Object.entries(kindNames).map(([id, label]) => `<option value="${id}"${state.kind === id ? ' selected' : ''}>${label}</option>`).join('')}</select>
     ${system ? '' : `<select id="lb-audio" aria-label="音频状态"><option value="">音频状态</option><option value="yes"${state.audio === 'yes' ? ' selected' : ''}>已上传</option><option value="no"${state.audio === 'no' ? ' selected' : ''}>未上传</option></select>`}
+    <div class="lb-layout-toggle" role="group" aria-label="词库显示方式">
+      <button type="button" data-library-layout="cards" aria-pressed="${state.layout === 'cards'}">单词卡</button>
+      <button type="button" data-library-layout="table" aria-pressed="${state.layout === 'table'}">表格</button></div>
     <span class="lb-filter-note">${system ? `系统资料只读 · 已选 ${state.systemSelected.size} 条` : `已选 ${state.selected.size} 条`}</span></div>`;
 }
 
 function matches(item, snapshot) {
   const search = normalize(state.query);
   const folder = snapshot.categories.find(row => row.id === item.categoryId);
-  return (!search || [item.english, item.meaning, item.category, item.grade].some(value => normalize(value).includes(search)))
+  return (!search || [item.english, item.meaning, item.category, item.grade, item.example, item.exampleZh]
+    .some(value => normalize(value).includes(search)))
     && (!state.kind || item.kind === state.kind)
     && (!state.audio || Boolean(item.audioId || item.sourceAudio) === (state.audio === 'yes'))
     && (!state.category || item.categoryId === state.category || folder?.parentId === state.category);
 }
 
 function pageSlice(rows) {
-  const count = Math.max(1, Math.ceil(rows.length / 10));
+  const pageSize = state.layout === 'cards' ? 50 : 10;
+  const count = Math.max(1, Math.ceil(rows.length / pageSize));
   state.page = Math.min(state.page, count);
-  return { count, rows: rows.slice((state.page - 1) * 10, state.page * 10) };
+  return { count, rows: rows.slice((state.page - 1) * pageSize, state.page * pageSize) };
+}
+
+function audioButton(item, sentence = false) {
+  const mediaId = item.audioId || (sentence ? item.sentenceAudioId : '');
+  const source = sentence ? item.sourceSentenceAudio || item.sourceAudio : item.sourceAudio;
+  if (!mediaId && !source) return '';
+  return `<button class="lb-card-audio" type="button" data-card-audio data-audio-id="${q(mediaId)}"
+    data-audio-src="${q(source ? url(source) : '')}" aria-label="播放${q(item.english)}${sentence ? '例句' : ''}发音">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12Zm-2.5-9v2.06a7 7 0 0 1 0 13.88V21a9 9 0 0 0 0-18Z"/></svg></button>`;
+}
+
+function phraseRelated(item, candidates) {
+  if (item.kind !== 'word') return [];
+  const term = normalize(item.english);
+  if (!term) return [];
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const includesWord = new RegExp(`(^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, 'i');
+  return candidates.filter(candidate => candidate.id !== item.id && ['phrase', 'sentence'].includes(candidate.kind)
+    && (candidate.sourceItemIds?.includes(item.id) || includesWord.test(normalize(candidate.english))))
+    .sort((left, right) => Number(right.sourceItemIds?.includes(item.id)) - Number(left.sourceItemIds?.includes(item.id))
+      || ['phrase', 'sentence'].indexOf(left.kind) - ['phrase', 'sentence'].indexOf(right.kind))
+    .filter((candidate, index, rows) => rows.findIndex(row => normalize(row.english) === normalize(candidate.english)
+      && normalize(row.meaning) === normalize(candidate.meaning)) === index);
+}
+
+function relatedMarkup(item, candidates) {
+  const allRelated = phraseRelated(item, candidates);
+  const linked = allRelated.filter(row => normalize(row.english) !== normalize(item.example)
+    || normalize(row.meaning) !== normalize(item.exampleZh));
+  const related = linked.slice(0, 3);
+  const existingExample = item.example && item.example.trim()
+    ? `<div class="lb-related-line"><span><small>例句</small><strong>${q(item.example)}</strong>${item.exampleZh ? `<em>${q(item.exampleZh)}</em>` : ''}</span>${audioButton(item, true)}</div>` : '';
+  const linkedExamples = rows => rows.map(row =>
+    `<div class="lb-related-line"><span><small>${kindNames[row.kind] || '短语'}</small><strong>${q(row.english)}</strong><em>${q(row.meaning)}</em></span>${audioButton(row, row.kind === 'sentence')}</div>`).join('');
+  const linkedMarkup = linkedExamples(related);
+  if (!existingExample && !linkedMarkup) return '<div class="lb-related-empty">暂无关联短语或短句</div>';
+  return `<div class="lb-card-related"><span class="lb-related-title">相关短语 / 短句</span>${existingExample}${linkedMarkup}
+    ${linked.length > related.length ? `<details class="lb-related-extra"><summary>展开另外 ${linked.length - related.length} 条</summary>${linkedExamples(linked.slice(3))}</details>` : ''}</div>`;
+}
+
+function vocabCard(item, candidates, { system = false, packCount = 0 } = {}) {
+  const selectName = system ? 'data-select-system' : 'data-select-item';
+  const selected = system ? state.systemSelected.has(item.id) : state.selected.has(item.id);
+  const hasAudio = item.audioId || item.sourceAudio;
+  return `<article class="lb-vocab-card">
+    <div class="lb-vocab-card-head"><label class="lb-card-select"><input type="checkbox" ${selectName}="${q(item.id)}"${selected ? ' checked' : ''}
+      aria-label="选择${q(item.english)}"></label><span class="lb-card-kind">${q(kindNames[item.kind] || '内容')}</span>
+      ${system ? '' : status(item.status === 'published')}</div>
+    <div class="lb-vocab-card-main"><strong title="${q(item.english)}">${q(item.english)}</strong><span class="lb-vocab-meaning">${q(item.meaning)}</span>
+      ${item.ipa ? `<span class="lb-vocab-ipa">${q(item.ipa)}</span>` : ''}
+      ${hasAudio ? audioButton(item) : '<span class="lb-audio-missing">待补音频</span>'}</div>
+    ${relatedMarkup(item, candidates)}
+    <div class="lb-vocab-card-foot"><span class="lb-vocab-category">${q(item.category || '未分类')}${packCount ? ` · ${packCount} 个教学包` : ''}</span>
+      ${system ? `<button class="lb-link" data-action="collect-one" data-id="${q(item.id)}">收录 ›</button>`
+        : `<button class="lb-link" data-action="edit-item" data-id="${q(item.id)}">编辑卡片 ›</button>`}</div>
+  </article>`;
 }
 
 function ownTable(snapshot) {
   const filtered = snapshot.items.filter(item => matches(item, snapshot));
   const part = pageSlice(filtered);
   const packCounts = new Map(snapshot.items.map(item => [item.id, snapshot.packs.filter(pack => pack.itemIds.includes(item.id)).length]));
-  return `${categoryPanel(snapshot)}<section class="panel lb-table-panel">${filterBar(snapshot)}<div class="lb-scroll"><table class="lb-table"><thead><tr>
-    <th><input type="checkbox" id="lb-select-page" aria-label="选择当前页"></th><th>英文内容</th><th>中文释义</th><th>类型</th>
-    <th>分类</th><th>音频</th><th>所属教学包</th><th>状态</th><th>操作</th></tr></thead><tbody>
-    ${part.rows.map(item => `<tr><td><input type="checkbox" data-select-item="${q(item.id)}"${state.selected.has(item.id) ? ' checked' : ''} aria-label="选择${q(item.english)}"></td>
-      <td><strong>${q(item.english)}</strong><small>${q(item.ipa)}</small></td><td>${q(item.meaning)}</td>
-      <td>${kindNames[item.kind]}</td><td>${q(item.category || '未分类')}</td><td>${item.audioId || item.sourceAudio ? '♪ 已上传' : '<span class="lb-amber">待补音频</span>'}</td>
-      <td>${packCounts.get(item.id) ? `${packCounts.get(item.id)} 个` : '—'}</td><td>${status(item.status === 'published')}</td>
-      <td><button class="lb-link" data-action="edit-item" data-id="${q(item.id)}">查看 / 编辑 ›</button></td></tr>`).join('') || `<tr><td colspan="9">${empty('还没有符合条件的内容。可以从系统词库收录，也可以新增内容。')}</td></tr>`}
-    </tbody></table></div>${pager(filtered.length, part.count)}</section>
+  const cards = state.layout === 'cards';
+  const results = cards ? `<div class="lb-card-grid-tools"><label><input type="checkbox" id="lb-select-page" aria-label="选择本页内容"> 全选本页</label>
+      <span>${filtered.length} 条内容 · 当前显示 ${part.rows.length} 张卡片</span></div>
+      <div class="lb-vocab-grid">${part.rows.map(item => vocabCard(item, snapshot.items, { packCount: packCounts.get(item.id) || 0 })).join('')
+        || `<div class="lb-card-empty">${empty('还没有符合条件的内容。可以从系统词库收录，也可以新增内容。')}</div>`}</div>`
+    : `<div class="lb-scroll"><table class="lb-table"><thead><tr>
+      <th><input type="checkbox" id="lb-select-page" aria-label="选择当前页"></th><th>英文内容</th><th>中文释义</th><th>类型</th>
+      <th>分类</th><th>音频</th><th>所属教学包</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      ${part.rows.map(item => `<tr><td><input type="checkbox" data-select-item="${q(item.id)}"${state.selected.has(item.id) ? ' checked' : ''} aria-label="选择${q(item.english)}"></td>
+        <td><strong>${q(item.english)}</strong><small>${q(item.ipa)}</small></td><td>${q(item.meaning)}</td>
+        <td>${kindNames[item.kind]}</td><td>${q(item.category || '未分类')}</td><td>${item.audioId || item.sourceAudio ? '♪ 已上传' : '<span class="lb-amber">待补音频</span>'}</td>
+        <td>${packCounts.get(item.id) ? `${packCounts.get(item.id)} 个` : '—'}</td><td>${status(item.status === 'published')}</td>
+        <td><button class="lb-link" data-action="edit-item" data-id="${q(item.id)}">查看 / 编辑 ›</button></td></tr>`).join('') || `<tr><td colspan="9">${empty('还没有符合条件的内容。可以从系统词库收录，也可以新增内容。')}</td></tr>`}
+      </tbody></table></div>`;
+  return `${categoryPanel(snapshot)}<section class="panel lb-table-panel lb-vocabulary-panel">${filterBar(snapshot)}<div data-library-results>${results}${pager(filtered.length, part.count)}</div></section>
     <div class="lb-bottom"><span>已选 ${state.selected.size} 条内容。</span>${button('批量归类', 'categorize-selected')}
       ${button('生成应用短句草稿', 'generate-sentences')}${button('加入教学包', 'pack-selected')}${button('批量发布', 'publish-selected')}</div>`;
 }
@@ -114,25 +182,40 @@ function categoryPanel(snapshot) {
 function systemTable(snapshot) {
   const known = new Set(snapshot.items.map(item => item.sourceId).filter(Boolean));
   const matching = new Set(snapshot.items.map(item => `${normalize(item.english)}\0${item.meaning}`));
-  const filtered = words.map(word => {
+  const allSystem = words.map(word => {
     const category = categories.find(c => c.id === word.categoryId);
-    return { ...word, english: word.word, kind: systemKind(word),
+    return { ...systemItem(word), ...word, english: word.word, kind: systemKind(word),
       category: [category?.name, category?.subcategories.find(sub => sub.id === word.subcategoryId)?.name].filter(Boolean).join(' · ') };
-  })
-    .filter(row => (!state.query || [row.word, row.meaning, row.category].some(value => normalize(value).includes(normalize(state.query))))
+  });
+  const filtered = allSystem
+    .filter(row => (!state.query || [row.english, row.meaning, row.category, row.example, row.exampleZh]
+      .some(value => normalize(value).includes(normalize(state.query))))
       && (!state.kind || state.kind === row.kind)
       && (!state.systemCategory || row.categoryId === state.systemCategory)
       && (!state.systemSubcategory || row.subcategoryId === state.systemSubcategory));
   const part = pageSlice(filtered);
   const subcategory = categories.flatMap(row => row.subcategories).find(row => row.id === state.systemSubcategory);
-  return `<section class="panel lb-table-panel">${filterBar(snapshot, true)}<div class="lb-scroll"><table class="lb-table"><thead><tr>
-    <th><input type="checkbox" id="lb-select-system-page" aria-label="选择当前页系统内容"></th><th>英文内容</th><th>中文释义</th><th>分类</th><th>音频</th><th>操作</th></tr></thead><tbody>
-    ${part.rows.map(word => `<tr><td><input type="checkbox" data-select-system="${q(word.id)}"${state.systemSelected.has(word.id) ? ' checked' : ''} aria-label="选择${q(word.word)}"></td>
-      <td><strong>${q(word.word)}</strong><small>${q(word.ipa)}</small></td>
-      <td>${q(word.meaning)}</td><td>${q(word.category)}</td><td>${word.audio ? '♪ 已有' : '—'}</td>
-      <td>${known.has(word.id) || matching.has(`${normalize(word.word)}\0${word.meaning}`) ? '<span class="lb-muted">已收录</span>'
-        : `<button class="lb-link" data-action="collect-one" data-id="${q(word.id)}">收录到我的内容 ›</button>`}</td></tr>`).join('') || `<tr><td colspan="6">${empty('没有符合条件的系统内容。')}</td></tr>`}
-    </tbody></table></div>${pager(filtered.length, part.count)}</section>
+  const collected = word => known.has(word.id) || matching.has(`${normalize(word.english)}\0${word.meaning}`);
+  const results = state.layout === 'cards' ? `<div class="lb-card-grid-tools"><label><input type="checkbox" id="lb-select-system-page" aria-label="选择本页系统内容"> 全选本页</label>
+      <span>${filtered.length} 条系统内容 · 当前显示 ${part.rows.length} 张卡片</span></div>
+      <div class="lb-vocab-grid">${part.rows.map(word => `<article class="lb-vocab-card${collected(word) ? ' is-collected' : ''}">
+        <div class="lb-vocab-card-head"><label class="lb-card-select"><input type="checkbox" data-select-system="${q(word.id)}"${state.systemSelected.has(word.id) ? ' checked' : ''} aria-label="选择${q(word.english)}"></label>
+          <span class="lb-card-kind">${q(kindNames[word.kind])}</span>${collected(word) ? '<span class="lb-card-collected">已收录</span>' : ''}</div>
+        <div class="lb-vocab-card-main"><strong title="${q(word.english)}">${q(word.english)}</strong><span class="lb-vocab-meaning">${q(word.meaning)}</span>
+          ${word.ipa ? `<span class="lb-vocab-ipa">${q(word.ipa)}</span>` : ''}${word.audio ? audioButton(word) : '<span class="lb-audio-missing">暂无音频</span>'}</div>
+        ${relatedMarkup(word, allSystem)}
+        <div class="lb-vocab-card-foot"><span class="lb-vocab-category">${q(word.category)}</span>${collected(word) ? '<span class="lb-muted">只读</span>'
+          : `<button class="lb-link" data-action="collect-one" data-id="${q(word.id)}">收录 ›</button>`}</div></article>`).join('')
+        || `<div class="lb-card-empty">${empty('没有符合条件的系统内容。')}</div>`}</div>`
+    : `<div class="lb-scroll"><table class="lb-table"><thead><tr>
+      <th><input type="checkbox" id="lb-select-system-page" aria-label="选择当前页系统内容"></th><th>英文内容</th><th>中文释义</th><th>分类</th><th>音频</th><th>操作</th></tr></thead><tbody>
+      ${part.rows.map(word => `<tr><td><input type="checkbox" data-select-system="${q(word.id)}"${state.systemSelected.has(word.id) ? ' checked' : ''} aria-label="选择${q(word.english)}"></td>
+        <td><strong>${q(word.english)}</strong><small>${q(word.ipa)}</small></td>
+        <td>${q(word.meaning)}</td><td>${q(word.category)}</td><td>${word.audio ? '♪ 已有' : '—'}</td>
+        <td>${collected(word) ? '<span class="lb-muted">已收录</span>'
+          : `<button class="lb-link" data-action="collect-one" data-id="${q(word.id)}">收录到我的内容 ›</button>`}</td></tr>`).join('') || `<tr><td colspan="6">${empty('没有符合条件的系统内容。')}</td></tr>`}
+      </tbody></table></div>`;
+  return `<section class="panel lb-table-panel lb-vocabulary-panel">${filterBar(snapshot, true)}<div data-library-results>${results}${pager(filtered.length, part.count)}</div></section>
     <div class="lb-bottom"><span>已选 ${state.systemSelected.size} 条系统内容。</span>${button('收录已选', 'collect-selected')}
       ${subcategory ? button(`收录本类 ${subcategory.count} 条`, 'collect-subcategory', true) : ''}</div>`;
 }
@@ -332,7 +415,7 @@ function assignmentDrawer(snapshot) {
 
 function importDrawer() {
   const rows = state.importRows;
-  return drawerShell('批量导入内容', '支持 CSV 与 Excel（.xlsx）；导入后先存草稿供核对。',
+  return drawerShell('上传 / 导入单词卡', '支持 CSV 与 Excel（.xlsx）；导入后先存草稿供核对。',
     `<div class="lb-form"><div class="lb-field"><label for="lb-import-file">选择文件</label>
       <input id="lb-import-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
       <small>第一行应包含：英文、中文；可选：类型、音标、分类、年级、例句、例句中文。每次最多 500 行。</small></div>
@@ -502,7 +585,7 @@ function filterPracticePicker() {
 function render() {
   clearUrls();
   const snapshot = teacherLibrary();
-  const actions = state.tab === 'mine' ? `${button('批量导入 CSV / Excel', 'open-import')}${button('＋ 新增内容', 'new-item', true)}`
+  const actions = state.tab === 'mine' ? `${button('上传单词卡 CSV / Excel', 'open-import')}${button('＋ 新增单词卡', 'new-item', true)}`
     : state.tab === 'packs' ? button('＋ 新建教学包', 'new-pack', true) : '';
   const body = state.tab === 'mine' ? ownTable(snapshot) : state.tab === 'system' ? systemTable(snapshot)
     : state.tab === 'packs' ? packCards(snapshot) : state.tab === 'practice' ? practiceTable(snapshot) : allocationTable(snapshot);
@@ -537,9 +620,26 @@ function refreshSearchResults() {
   const snapshot = teacherLibrary();
   const fresh = document.createElement('div');
   fresh.innerHTML = state.tab === 'system' ? systemTable(snapshot) : ownTable(snapshot);
-  for (const selector of ['.lb-scroll', '.lb-pager']) {
-    content.querySelector(`.lb-table-panel ${selector}`)?.replaceWith(fresh.querySelector(selector));
-  }
+  content.querySelector('[data-library-results]')?.replaceWith(fresh.querySelector('[data-library-results]'));
+}
+
+async function playCardAudio(target) {
+  target.disabled = true;
+  try {
+    let source = target.dataset.audioSrc;
+    const id = target.dataset.audioId;
+    if (!source && id) {
+      source = cardAudioUrls.get(id);
+      if (!source) {
+        source = await mediaUrl(id);
+        if (source) { cardAudioUrls.set(id, source); objectUrls.push(source); }
+      }
+    }
+    if (!source) throw new Error('这条内容还没有可播放的音频。');
+    const player = new Audio(source);
+    await player.play();
+  } catch (error) { showMessage(error.message || '音频暂时无法播放。', true); }
+  finally { if (target.isConnected) target.disabled = false; }
 }
 
 function updatePackPicker() {
@@ -796,6 +896,10 @@ if (requireRole('teacher')) {
       state.tab = tab.dataset.tab; state.page = 1; state.query = ''; state.kind = ''; state.audio = ''; state.category = '';
       state.selected.clear(); state.systemSelected.clear(); render(); return;
     }
+    const layout = event.target.closest('[data-library-layout]');
+    if (layout) { state.layout = layout.dataset.libraryLayout; state.page = 1; render(); return; }
+    const speaker = event.target.closest('[data-card-audio]');
+    if (speaker) { await playCardAudio(speaker); return; }
     const page = event.target.closest('[data-page]');
     if (page) { state.page += page.dataset.page === 'next' ? 1 : -1; render(); return; }
     const filterCategory = event.target.closest('[data-filter-category]');

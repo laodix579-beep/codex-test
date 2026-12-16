@@ -37,6 +37,49 @@ body[data-view="lessons"] .page-content { max-width: 1320px; }
 .lb-table td strong { display: block; color: #211d43; }
 .lb-table td small { display: block; font-size: .75rem; color: var(--muted); margin-top: 2px; }
 .lb-table input[type="checkbox"],.lb-form input[type="checkbox"] { accent-color: var(--violet); }
+.lb-vocabulary-panel { display: grid; gap: 8px; }
+.lb-layout-toggle { display: inline-flex; flex: none; gap: 2px; padding: 3px; border: 1px solid #e0d8ef; border-radius: 9px; background: #f5f1fc; }
+.lb-layout-toggle button { border: 0; border-radius: 6px; padding: 6px 9px; background: transparent; color: #51476b; font-size: .77rem; font-weight: 700; }
+.lb-layout-toggle button[aria-pressed="true"] { background: #fff; color: #4f2cb7; box-shadow: 0 1px 4px #211d4318; }
+.lb-card-grid-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 2px 0 11px; color: #302b40; font-size: .79rem; }
+.lb-card-grid-tools label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.lb-card-grid-tools input,.lb-card-select input { accent-color: var(--violet); }
+.lb-vocab-grid { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); align-items: stretch; gap: 9px; }
+.lb-vocab-card { display: grid; grid-template-rows: auto auto 1fr auto; align-content: start; gap: 9px; min-width: 0; padding: 10px 8px 9px;
+  border: 1px solid #e5def2; border-radius: 11px; background: #fdfcff; text-align: center; }
+.lb-vocab-card.is-collected { background: #faf9fd; }
+.lb-vocab-card-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
+.lb-card-select { display: inline-flex; align-items: center; flex: none; }
+.lb-card-select input { width: 15px; height: 15px; margin: 0; }
+.lb-card-kind,.lb-card-collected { overflow: hidden; color: #42365e; font-size: .68rem; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
+.lb-card-collected { color: #17603d; }
+.lb-vocab-card-head .badge { padding: 3px 6px; font-size: .65rem; white-space: nowrap; }
+.lb-vocab-card-main { display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; }
+.lb-vocab-card-main > strong { max-width: 100%; color: #211d43; font-size: .94rem; line-height: 1.35; overflow-wrap: anywhere; }
+.lb-vocab-meaning { max-width: 100%; color: #302b40; font-size: .8rem; font-weight: 620; line-height: 1.4; overflow-wrap: anywhere; }
+.lb-vocab-ipa { max-width: 100%; color: #51476b; font-size: .73rem; line-height: 1.3; overflow-wrap: anywhere; }
+.lb-card-audio { display: inline-grid; place-items: center; width: 27px; height: 27px; padding: 4px; border: 1px solid #b9e2ca; border-radius: 50%; background: #effaf3; color: #137242; cursor: pointer; }
+.lb-card-audio:hover { border-color: #7dc798; background: #dff5e7; }
+.lb-card-audio:disabled { opacity: .58; cursor: wait; }
+.lb-card-audio svg { display: block; width: 16px; height: 16px; fill: currentColor; }
+.lb-audio-missing { color: #51476b; font-size: .67rem; }
+.lb-card-related { display: grid; align-content: start; gap: 6px; min-width: 0; padding-top: 7px; border-top: 1px solid #e9e3f2; text-align: left; }
+.lb-related-title { color: #302b40; font-size: .68rem; font-weight: 750; text-align: center; }
+.lb-related-line { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; padding: 5px 5px 0; border-top: 1px dashed #eae5f0; }
+.lb-related-line > span { display: grid; gap: 2px; min-width: 0; }
+.lb-related-line small { color: #51476b; font-size: .61rem; }
+.lb-related-line strong { color: #211d43; font-size: .71rem; line-height: 1.3; overflow-wrap: anywhere; }
+.lb-related-line em { color: #302b40; font-size: .67rem; font-style: normal; line-height: 1.3; overflow-wrap: anywhere; }
+.lb-related-line .lb-card-audio { flex: none; width: 23px; height: 23px; }
+.lb-related-line .lb-card-audio svg { width: 13px; height: 13px; }
+.lb-related-extra { display: grid; gap: 5px; }
+.lb-related-extra summary { color: #4f2cb7; font-size: .67rem; font-weight: 700; text-align: center; cursor: pointer; }
+.lb-related-empty { display: grid; place-items: center; min-height: 32px; color: #51476b; font-size: .67rem; }
+.lb-related-more { color: #42365e; font-size: .65rem; text-align: center; }
+.lb-vocab-card-foot { display: grid; justify-items: center; align-content: end; gap: 4px; min-width: 0; padding-top: 6px; border-top: 1px solid #eeeaf4; }
+.lb-vocab-category { max-width: 100%; color: #51476b; font-size: .63rem; line-height: 1.3; overflow-wrap: anywhere; }
+.lb-vocab-card-foot .lb-link,.lb-vocab-card-foot .lb-muted { font-size: .74rem; }
+.lb-card-empty { grid-column: 1 / -1; }
 .lb-link { padding: 4px 0; border: 0; background: transparent; color: var(--violet-dark); font-weight: 750; white-space: nowrap; }
 .lb-link:hover { text-decoration: underline; }
 .lb-amber { color: #9f6710; }
@@ -227,8 +270,18 @@ body[data-view="lessons"] .page-content { max-width: 1320px; }
 @media (max-width: 520px) {
   .lb-stats { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
   .lb-stats > div { padding: 10px; } .lb-stats strong { font-size: 1.3rem; }
+  .lb-card-grid-tools { align-items: start; flex-direction: column; }
   .lb-pair { grid-template-columns: minmax(0,1fr); } .lb-students { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .lb-drawer-head,.lb-drawer-scroll,.lb-drawer-actions { padding-left: 14px; padding-right: 14px; }
   .lb-lesson-nav { grid-template-columns: 1fr 1fr; }
   .lb-lesson-nav [data-studied] { grid-column: 1 / -1; grid-row: 1; }
 }
+@media (max-width: 1700px) { .lb-vocab-grid { grid-template-columns: repeat(8,minmax(0,1fr)); } }
+@media (max-width: 1400px) { .lb-vocab-grid { grid-template-columns: repeat(6,minmax(0,1fr)); } }
+@media (max-width: 1050px) { .lb-vocab-grid { grid-template-columns: repeat(5,minmax(0,1fr)); } }
+@media (max-width: 780px) { .lb-vocab-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media (max-width: 520px) {
+  .lb-vocab-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+  .lb-vocab-card { padding-inline: 7px; }
+}
+@media (max-width: 360px) { .lb-vocab-grid { grid-template-columns: minmax(0,1fr); } }
