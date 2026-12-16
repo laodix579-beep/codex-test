@@ -22,6 +22,7 @@ let redo;
 let mediaUrls = [];
 let renderToken = 0;
 const focusAnswer = bindAnswerFocus(content);
+const newRunId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 function reviewAudio(question) {
   const source = question.mode === 'cloze'
@@ -47,8 +48,10 @@ function readRoute() {
   const planId = params.get('plan') || '';
   const packId = params.get('pack') || '';
   const requested = Number(params.get('count'));
-  const size = Number.isSafeInteger(requested) && requested > 0 ? requested : defaultSize;
   const data = read();
+  const assignedSize = mode ? studentPracticeItems(data, identity, mode, planId, packId).length : 0;
+  const size = mode ? assignedSize
+    : Number.isSafeInteger(requested) && requested > 0 ? requested : defaultSize;
   const selectedPack = packId ? studentPlans(data, identity).find(row => row.id === packId) : null;
   const allowAnswerReveal = !packId || Boolean(selectedPack
     && (selectedPack.answerRevealModes?.[mode] ?? selectedPack.allowAnswerReveal !== false));
@@ -101,7 +104,7 @@ function center() {
     <section class="panel cw-center-panel"><div class="cw-center-heading">
       <div><h2>${selectedPack ? `${esc(selectedPack.packTitle)} · 选择练习方式` : '选择一种方式，开始练习'}</h2>
         <p>${selectedPack ? '按顺序练习此教学包中已开放的模式，也可以从题目页返回后自行选择。' : '题目来自老师为你分配的练习内容。'}</p></div>
-      <label class="inline-field">每次题数 <input type="number" min="1" max="100" id="practice-count" value="${Math.min(route.size, 100)}"></label></div>
+    </div>
       <div class="cw-assigned-mode-grid" role="group" aria-label="五种练习模式">${practiceModes.map((id, index) =>
         `<article class="cw-assigned-mode" data-mode="${id}"><span class="cw-assigned-icon" aria-hidden="true">${modeSymbols[id]}</span>
           <small>0${index + 1} · ${id === 'cloze' ? '短句应用' : '单词与短语'}</small><h3>${modes[id]}</h3>
@@ -277,7 +280,7 @@ function openRoute() {
   route = readRoute();
   if (route.flow && route.packId && !route.runId) {
     const params = new URLSearchParams(location.search);
-    params.set('run', `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+    params.set('run', newRunId());
     history.replaceState(null, '', url(base + '?' + params));
     route = readRoute();
   }
@@ -286,7 +289,7 @@ function openRoute() {
     if (mode) {
       const maximum = studentPracticeItems(read(), identity, mode, '', route.packId).length;
       const params = new URLSearchParams({ pack: route.packId, flow: '1', run: route.runId,
-        mode, count: Math.min(route.size, maximum) });
+        mode, count: maximum });
       history.replaceState(null, '', url(base + '?' + params));
       route = readRoute();
     }
@@ -419,13 +422,14 @@ content.addEventListener('click', event => {
   }
   if (!exercise) {
     if (button.dataset.practiceStart) {
-      const count = $('#practice-count').valueAsNumber;
-      const requested = Number.isSafeInteger(count) && count > 0 ? count : defaultSize;
       const mode = button.dataset.practiceStart;
       const maximum = studentPracticeItems(read(), identity, mode, '', route.packId).length;
       if (!maximum) return;
-      const query = new URLSearchParams({ mode, count: Math.min(requested, maximum) });
-      if (route.packId) query.set('pack', route.packId);
+      const query = new URLSearchParams({ mode, count: maximum, run: newRunId() });
+      if (route.packId) {
+        query.set('pack', route.packId);
+        query.set('flow', '1');
+      }
       goTo(url(base + '?' + query));
     }
     return;
@@ -457,7 +461,7 @@ content.addEventListener('click', event => {
     if (!nextMode) return;
     const maximum = studentPracticeItems(read(), identity, nextMode, '', route.packId).length;
     const query = new URLSearchParams({ pack: route.packId, flow: '1', run: route.runId,
-      mode: nextMode, count: Math.min(route.size, maximum) });
+      mode: nextMode, count: maximum });
     goTo(url(base + '?' + query));
   }
 });
