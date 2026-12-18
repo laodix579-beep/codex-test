@@ -78,10 +78,10 @@ html.desktop-mvp.app-booting .startup-screen{background:#f6f7ff;color:#1c2148}
 
 
 
-<link rel="stylesheet" href="mvp/cfaeb7dccf3f5171fa2c/student.css">
-<link rel="stylesheet" href="mvp/cfaeb7dccf3f5171fa2c/study-room.css">
+<link rel="stylesheet" href="mvp/ca020f62b428c1297a03/student.css">
+<link rel="stylesheet" href="mvp/ca020f62b428c1297a03/study-room.css">
 <link rel="stylesheet" href="runtime/styles.0c032bb585e03d071a68f176.css">
-<script defer src="runtime/app.9f6999378367262a0d694cad.js"></script>
+<script defer src="runtime/app.b8020e73167214a103d2df19.js"></script>
 </head>
 <body class="room-export" data-offline-single-file="true">
 <script id="body-layout">window.FrogStartup.layout();</script>
@@ -121,8 +121,19 @@ html.desktop-mvp.app-booting .startup-screen{background:#f6f7ff;color:#1c2148}
   </aside>
   <button id="scrim" class="scrim" aria-label="关闭导航" hidden></button>
   <div class="app-main">
-    <header class="topbar"><button class="icon-button mobile-menu" id="menu-button" aria-label="打开导航" aria-expanded="false"><svg><use href="#menu"/></svg></button><a class="room-brand" href="#home"><img src="./brand-logo.svg" alt="">老K学英语</a><div class="page-location"><button type="button" class="button page-back" data-action="navigate-back" aria-label="返回上一级" hidden>← 返回</button><span class="page-breadcrumb"><span class="breadcrumb-dot"></span><strong id="page-name">首页</strong></span></div><form class="global-search" id="search-form"><svg><use href="#search"/></svg><input id="global-search" type="search" placeholder="搜索英文、中文或例句…" aria-label="搜索英文、中文或例句"><button type="submit" class="button small">搜索</button><button type="button" class="button small" id="clear-global-search" data-action="clear-search" hidden>清空</button></form><div class="room-top-links">
-  <a href="./student/settings/">设置</a>
+    <header class="topbar"><button class="icon-button mobile-menu" id="menu-button" aria-label="打开导航" aria-expanded="false"><svg><use href="#menu"/></svg></button><a class="room-brand" href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-2.7-1.8-6-2.2-10-1v15c4-1.2 7.3-.8 10 1 2.7-1.8 6-2.2 10-1V4c-4-1.2-7.3-.8-10 1v15"/></svg>老K学英语</a><div class="page-location"><button type="button" class="button page-back" data-action="navigate-back" aria-label="返回上一级" hidden>← 返回</button><span class="page-breadcrumb"><span class="breadcrumb-dot"></span><strong id="page-name">首页</strong></span></div><form class="global-search" id="search-form"><svg><use href="#search"/></svg><input id="global-search" type="search" placeholder="搜索单词、中文或例句" aria-label="搜索英文、中文或例句"><button type="submit" class="button small">搜索</button><button type="button" class="button small" id="clear-global-search" data-action="clear-search" hidden>清空</button></form><div class="room-top-links">
+  <details class="room-settings-menu">
+    <summary>设置</summary>
+    <section class="room-settings-popover" aria-label="学生设置">
+      <div class="room-settings-heading"><strong>设置</strong><button type="button" aria-label="关闭设置" data-close-settings>×</button></div>
+      <nav class="room-settings-list" aria-label="设置项目">
+        <a class="room-settings-row" href="./student/settings/?tab=account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1H4Z"/></svg><strong>账号</strong><span class="room-settings-arrow" aria-hidden="true">›</span></a>
+        <a class="room-settings-row" href="./student.html#profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM7 14c.5-2.5 4.5-2.5 5 0M9.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM15 9h3m-3 4h3"/></svg><strong>我的资料</strong><span class="room-settings-arrow" aria-hidden="true">›</span></a>
+        <a class="room-settings-row" href="./student/settings/?tab=pronunciation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><strong>选择发音</strong><span class="room-settings-value">美式英语</span><span class="room-settings-arrow" aria-hidden="true">›</span></a>
+        <button class="room-settings-row" type="button" data-signout="student"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4v16h7m-1-8h11m-4-4 4 4-4 4"/></svg><strong>退出</strong><span class="room-settings-arrow" aria-hidden="true">›</span></button>
+      </nav>
+    </section>
+  </details>
 </div><div class="top-actions"><button class="button primary" data-action="save-app" title="保存完整网页到电脑"><svg><use href="#download"/></svg><span>保存完整网页</span></button><button class="button subtle" data-action="restore" aria-label="导入学习备份"><svg><use href="#upload"/></svg><span>导入备份</span></button><button class="button subtle" data-action="backup"><svg><use href="#download"/></svg><span>备份</span></button><span class="local-badge"><span class="dot"></span>本地自用</span><span class="avatar">我</span></div></header>
     <main id="content" tabindex="-1"><section class="empty-state" role="status" data-startup-loading><h2>正在加载学习内容…</h2><p>首次打开需要加载内置课程和离线音频，请稍候。</p></section><noscript><p>请启用浏览器的 JavaScript 后重新打开。</p></noscript></main>
     <footer>老K学英语 <span>·</span> 每天一点点，英语更进一步。<span class="footer-right">无需账号 · 无订阅费用</span></footer>
