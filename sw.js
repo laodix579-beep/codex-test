@@ -1,5 +1,5 @@
 // Immutable static assets + cached navigation first. No blocking audio manifest.
-const CACHE="frog-static-fast-v3-9f819ad59e6e",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.0f75f70c3570785913322fee.css", "runtime/app.acedb65a09a7945ebd7cb9f3.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "brand-logo.svg", "index.html", "mvp/ca5c37ad688aa57fccae/shell.js", "mvp/ca5c37ad688aa57fccae/session.js", "mvp/ca5c37ad688aa57fccae/styles.css", "mvp/ca5c37ad688aa57fccae/student.css", "mvp/ca5c37ad688aa57fccae/student-study.js", "mvp/ca5c37ad688aa57fccae/student-courses.js", "mvp/ca5c37ad688aa57fccae/store.js", "mvp/ca5c37ad688aa57fccae/roster.js"],APP="runtime/app.acedb65a09a7945ebd7cb9f3.js";
+const CACHE="frog-static-fast-v3-0637ba26b2a0",MEDIA='frog-static-media-v2',ROOT=new URL('./',self.location.href),SHELL=["student.html", "runtime/styles.0c032bb585e03d071a68f176.css", "runtime/app.b0a22ad7060e4eb908c97a11.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "brand-logo.svg", "index.html", "student/practice/index.html", "student/lessons/index.html", "student/mistakes/index.html", "mvp/007923af601d66aa4168/shell.js", "mvp/007923af601d66aa4168/session.js", "mvp/007923af601d66aa4168/styles.css", "mvp/007923af601d66aa4168/student.css", "mvp/007923af601d66aa4168/student-study.js", "mvp/007923af601d66aa4168/student-courses.js", "mvp/007923af601d66aa4168/store.js", "mvp/007923af601d66aa4168/roster.js", "mvp/007923af601d66aa4168/study-room.css", "mvp/007923af601d66aa4168/study-room-icons.webp", "mvp/007923af601d66aa4168/study-room-data.js", "mvp/007923af601d66aa4168/practice-data.js", "mvp/007923af601d66aa4168/practice-cloze.js", "mvp/007923af601d66aa4168/library-data.js", "mvp/007923af601d66aa4168/questions.js", "mvp/007923af601d66aa4168/words.js", "mvp/007923af601d66aa4168/catalog.js", "mvp/007923af601d66aa4168/practice.js", "mvp/007923af601d66aa4168/library-student.js", "mvp/007923af601d66aa4168/mistakes.js", "mvp/007923af601d66aa4168/coursework.css", "mvp/007923af601d66aa4168/question-view.js", "mvp/007923af601d66aa4168/question-audio.js", "mvp/007923af601d66aa4168/library-media.js", "mvp/007923af601d66aa4168/study-interactions.js", "mvp/007923af601d66aa4168/practice-sound.js"],APP="runtime/app.b0a22ad7060e4eb908c97a11.js";
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  // Reuse fingerprinted assets, but fetch the current HTML and portal modules
@@ -42,10 +42,14 @@ self.addEventListener('fetch',event=>{
  if(request.mode==='navigate'){
   const studentEntry=SHELL[0];
   if(studentEntry!=='index.html'&&relative!==studentEntry){
-   if(['student/practice','student/practice/','student/practice/index.html'].includes(relative)){
-    event.respondWith(fetch(request,{cache:'no-cache'}).catch(()=>
-     Response.redirect(new URL(studentEntry+'#words',ROOT))
-    ));
+   const roomRoute=relative.match(/^student\/(practice|lessons|mistakes)(?:\/(?:index\.html)?)?$/);
+   if(roomRoute){
+    event.respondWith(fetch(request,{cache:'no-cache'}).catch(async()=>{
+     const folder='student/'+roomRoute[1]+'/';
+     if(relative===folder.slice(0,-1))return Response.redirect(new URL(folder+url.search,ROOT));
+     return await caches.match(new URL(folder+'index.html',ROOT),{cacheName:CACHE})
+      || Response.redirect(new URL(studentEntry+'#home',ROOT));
+    }));
     return;
    }
    // The portal and teacher routes must receive their own HTML. Old student

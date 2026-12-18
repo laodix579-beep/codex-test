@@ -78,12 +78,12 @@ html.desktop-mvp.app-booting .startup-screen{background:#f6f7ff;color:#1c2148}
 
 
 
-
-<link rel="stylesheet" href="mvp/ca5c37ad688aa57fccae/student.css">
-<link rel="stylesheet" href="runtime/styles.0f75f70c3570785913322fee.css">
-<script defer src="runtime/app.acedb65a09a7945ebd7cb9f3.js"></script>
+<link rel="stylesheet" href="mvp/007923af601d66aa4168/student.css">
+<link rel="stylesheet" href="mvp/007923af601d66aa4168/study-room.css">
+<link rel="stylesheet" href="runtime/styles.0c032bb585e03d071a68f176.css">
+<script defer src="runtime/app.b0a22ad7060e4eb908c97a11.js"></script>
 </head>
-<body data-offline-single-file="true">
+<body class="room-export" data-offline-single-file="true">
 <script id="body-layout">window.FrogStartup.layout();</script>
 <div class="startup-screen" role="status" aria-live="polite" aria-label="正在打开老K学英语"><span class="startup-book" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h5a4 4 0 0 1 4 4v13a5 5 0 0 0-5-3H3zM12 8a4 4 0 0 1 4-4h5v14h-4a5 5 0 0 0-5 3"/></svg></span><strong>老K学英语</strong><p>正在打开学习空间…</p></div>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -121,7 +121,11 @@ html.desktop-mvp.app-booting .startup-screen{background:#f6f7ff;color:#1c2148}
   </aside>
   <button id="scrim" class="scrim" aria-label="关闭导航" hidden></button>
   <div class="app-main">
-    <header class="topbar"><button class="icon-button mobile-menu" id="menu-button" aria-label="打开导航" aria-expanded="false"><svg><use href="#menu"/></svg></button><div class="page-location"><button type="button" class="button page-back" data-action="navigate-back" aria-label="返回上一级" hidden>← 返回</button><span class="page-breadcrumb"><span class="breadcrumb-dot"></span><strong id="page-name">首页</strong></span></div><form class="global-search" id="search-form"><svg><use href="#search"/></svg><input id="global-search" type="search" placeholder="搜索英文、中文或例句…" aria-label="搜索英文、中文或例句"><button type="submit" class="button small">搜索</button><button type="button" class="button small" id="clear-global-search" data-action="clear-search" hidden>清空</button></form><div class="top-actions"><button class="button primary" data-action="save-app" title="保存完整网页到电脑"><svg><use href="#download"/></svg><span>保存完整网页</span></button><button class="button subtle" data-action="restore" aria-label="导入学习备份"><svg><use href="#upload"/></svg><span>导入备份</span></button><button class="button subtle" data-action="backup"><svg><use href="#download"/></svg><span>备份</span></button><span class="local-badge"><span class="dot"></span>本地自用</span><span class="avatar">我</span></div></header>
+    <header class="topbar"><button class="icon-button mobile-menu" id="menu-button" aria-label="打开导航" aria-expanded="false"><svg><use href="#menu"/></svg></button><a class="room-brand" href="#home"><img src="./brand-logo.svg?v=1" alt="">老K学英语</a><div class="page-location"><button type="button" class="button page-back" data-action="navigate-back" aria-label="返回上一级" hidden>← 返回</button><span class="page-breadcrumb"><span class="breadcrumb-dot"></span><strong id="page-name">首页</strong></span></div><form class="global-search" id="search-form"><svg><use href="#search"/></svg><input id="global-search" type="search" placeholder="搜索英文、中文或例句…" aria-label="搜索英文、中文或例句"><button type="submit" class="button small">搜索</button><button type="button" class="button small" id="clear-global-search" data-action="clear-search" hidden>清空</button></form><div class="room-top-links">
+  <button type="button" data-route="settings">设置与备份</button>
+  <button type="button" data-route="profile"><span id="room-profile-icon" aria-hidden="true">学</span>我的资料</button>
+  <button type="button" id="student-signout">退出</button>
+</div><div class="top-actions"><button class="button primary" data-action="save-app" title="保存完整网页到电脑"><svg><use href="#download"/></svg><span>保存完整网页</span></button><button class="button subtle" data-action="restore" aria-label="导入学习备份"><svg><use href="#upload"/></svg><span>导入备份</span></button><button class="button subtle" data-action="backup"><svg><use href="#download"/></svg><span>备份</span></button><span class="local-badge"><span class="dot"></span>本地自用</span><span class="avatar">我</span></div></header>
     <main id="content" tabindex="-1"><section class="empty-state" role="status" data-startup-loading><h2>正在加载学习内容…</h2><p>首次打开需要加载内置课程和离线音频，请稍候。</p></section><noscript><p>请启用浏览器的 JavaScript 后重新打开。</p></noscript></main>
     <footer>老K学英语 <span>·</span> 每天一点点，英语更进一步。<span class="footer-right">无需账号 · 无订阅费用</span></footer>
   </div>
