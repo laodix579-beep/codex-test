@@ -1,3 +1,15 @@
+# 学生端英式和美式发音
+
+学生端新增英式英语选项。原有 3,531 个录音条目和 61 个展开缩写的完整词组及例句，均提供英式录音。英式使用单一 Cori 女声及英式 RP 发音前端。美式沿用 Kokoro `af_bella`，补录 apple 及 61 个展开缩写录音。播放器按照学生的发音设置选择对应静态 MP3。
+
+已对原有 3,531 个录音进行解码、响度和峰值测量，对偏离目标的录音制作响度匹配版本。新录音采用相同检查。完整原文、所用音素、文件标识、响度及模型版本记录在 `data/student-pronunciation.json`。音标显示使用英式 DJ，26 条展开缩写的表达补齐对应音标，并修正 microwave 的 /əʊ/ 标注。自动检查覆盖所有内置资源，另复核 use、close、read、wind、thirteen、refund 等重点词的词义和重音。
+
+英式制作使用 Piper、`en_GB-cori-medium`、eSpeak NG 英式 RP 前端。Cori 模型卡标注 UK English female、LibriVox public domain 数据集，完整模型卡见 `licenses/piper-cori-model-card.md`。英式模型发布来源为 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-cori-medium.tar.bz2 。美式模型、声音及许可见下方既有记录。
+
+制作依赖为 `piper-tts==1.9.2`、`kokoro-onnx==0.6.0`、`misaki-fork[en]==0.9.6`、`numpy`、`soundfile`、`pyloudnorm==0.1.1` 及 FFmpeg。配音为合成语音。自动声学和音素检查的范围不包括真人逐条听审。教师自行上传的录音保留上传内容，发音选择适用于内置录音。
+
+---
+
 # 动作、描述与表达新增 GA 录音
 
 2026-11-02 按用户本次明确要求，为 C08 339 条词汇及例句制作缺少的录音：新增 **514 段**（201 段词条／短语、313 段完整例句），163 处复用旧录音；新例句 “We are in the same class.” 在本包复用一次。原 **3017 段**保持 SHA-256，总数 **3531 段**。
@@ -113,8 +125,3 @@ DJ 英式音标、英式拼写和例句保留；herbal tea 的 GA 发音使用�
 用户以后手动添加的内容没有匹配录音时，网页如实提示“暂无对应录音”，不使用浏览器 TTS 替代。获准制作的新资源可在制作阶段生成并加入静态录音包。
 
 `tools/ga_intonation.py` 也可一次性更新尚未处理过语调的本版本内嵌音频；它保留独立单词录音，句子调整后以 128 kbit/s 保存。重复执行会跳过，避免再次处理。
-
-
-## MVP 全写词形录音
-
-原词库含缩写且没有对应全写录音时，本次派生题库使用本地 Flite `slt` 美式声线生成全写词组及例句的静态 MP3；有现成全写录音时复用原录音。仅派生题目使用新增文件，原录音与原词库资料保持原样。
