@@ -78,10 +78,10 @@ html.desktop-mvp.app-booting .startup-screen{background:#f6f7ff;color:#1c2148}
 
 
 
-<link rel="stylesheet" href="mvp/8d14b72a38eacc8cc4dd/student.css">
-<link rel="stylesheet" href="mvp/8d14b72a38eacc8cc4dd/study-room.css">
+<link rel="stylesheet" href="mvp/a5ce755968be729ebfea/student.css">
+<link rel="stylesheet" href="mvp/a5ce755968be729ebfea/study-room.css">
 <link rel="stylesheet" href="runtime/styles.0c032bb585e03d071a68f176.css">
-<script defer src="runtime/app.4602cbf57fe1c980ad80c60b.js"></script>
+<script defer src="runtime/app.e623701e3f8a82a825d46d32.js"></script>
 </head>
 <body class="room-export" data-offline-single-file="true">
 <script id="body-layout">window.FrogStartup.layout();</script>
@@ -158,5 +158,17 @@ html.desktop-mvp.app-booting .startup-screen{background:#f6f7ff;color:#1c2148}
 
 
 
+<template id="student-practice-launch">
+<a class="skip-link" href="#practice-main">跳到主要内容</a>
+<div class="workspace room-workspace" id="practice-workspace" hidden>
+  <div class="work-area">
+    <main id="practice-main" class="page-content" tabindex="-1">
+      <div id="practice-content" class="cw-practice-content"></div>
+      <p class="feedback global-feedback" aria-live="polite" id="practice-feedback"></p>
+    </main>
+  </div>
+</div>
+<main id="practice-access" class="gateway narrow" hidden></main>
+</template>
 </body>
 </html>
