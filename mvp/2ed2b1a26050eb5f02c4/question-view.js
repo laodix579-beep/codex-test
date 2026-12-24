@@ -1,6 +1,6 @@
-import { selectedGroups } from './phonics.js';
+import { selectedGroups, phonicsLabels } from './phonics.js';
 import { esc, url } from './shell.js';
-import { britishPhonetic, byId, englishWords, expandedEnglish, legacyCloze, recordingFor } from './questions.js';
+import { britishPhonetic, byId, canonicalWord, englishWords, expandedEnglish, legacyCloze, recordingFor } from './questions.js';
 import { playRecording } from './question-audio.js';
 import { recordingLabel, recordingPath } from './pronunciation.js';
 
@@ -30,12 +30,12 @@ const replayIcon = () => `<button type="button" class="cw-replay-icon" data-repl
     <path d="m11 4-6 5H2v6h3l6 5zM16 8a6 6 0 0 1 0 8m3-12a11 11 0 0 1 0 16"></path>
   </svg></button>`;
 
-function audioPlayer(source, sentence, { exam = false, inline = false } = {}) {
+function audioPlayer(source, sentence, { exam = false, inline = false, fallback = '' } = {}) {
   if (!source) return '';
   const uploaded = source.startsWith('media:');
   return `<div class="cw-audio${inline ? ' cw-inline-audio' : ''}">
     ${inline ? '' : `<small>${sentence ? '听原句朗读' : recordingLabel(source)}</small>`}
-    <audio ${inline ? ' hidden' : ' controls'} preload="metadata" ${uploaded ? `data-media-id="${esc(source.slice(6))}"` : `src="${url(source)}"`} aria-label="${sentence ? '例句录音' : '单词录音'}"></audio>
+    <audio ${inline ? ' hidden' : ' controls'} preload="metadata" ${uploaded ? `data-media-id="${esc(source.slice(6))}"${fallback ? ` data-fallback-src="${url(recordingPath(fallback))}"` : ''}` : `src="${url(source)}"`} aria-label="${sentence ? '例句录音' : '单词录音'}"></audio>
     ${inline ? '' : exam ? '<button class="button quiet" type="button" data-replay>重听</button>' : replayIcon()}
     <span class="cw-media-error" role="status" hidden>录音暂未加载，请点重播重试。</span>
   </div>`;
@@ -83,18 +83,29 @@ function wordTitle(word, prompt, replay) {
     ${replay ? replayIcon() : ''}</div>`;
 }
 
+function phonicsSlots(spec, chosen, solved = false) {
+  return spec.groups.map((group, index) => {
+    const separator = spec.separators?.[index];
+    const classes = ['cw-phonics-slot', index === chosen.length && !solved ? 'is-current' : '',
+      chosen[index] ? 'has-value' : '', spec.silent?.includes(index) && chosen[index]?.toLowerCase() === group.toLowerCase() ? 'is-silent' : '',
+      spec.splitPairs?.some(pair => pair.includes(index)) ? 'is-split' : ''].filter(Boolean).join(' ');
+    return `${separator ? `<span class="cw-phonics-separator" aria-label="${separator === ' ' ? '空格' : '连字符'}">${separator === ' ' ? '·' : '–'}</span>` : ''}<span class="${classes}" data-silent="${spec.silent?.includes(index) ? esc(group) : ''}">${esc(chosen[index] || '')}</span>`;
+  }).join('');
+}
+
 export function correctAnswerView(question) {
   const word = question.item || byId.get(question.wordId);
   const phonetic = britishPhonetic(word);
   const source = recordingFor(word, question.mode);
-  const audio = audioPlayer(source, question.mode === 'cloze', { inline: true });
+  const audio = audioPlayer(source, question.mode === 'cloze', { inline: true,
+    fallback: question.mode === 'cloze' ? word?.fallbackSentenceAudio : word?.fallbackAudio || canonicalWord(word)?.audio });
   const context = question.context;
   const illustration = ['cloze', 'listen', 'phonics'].includes(question.mode) ? sceneImage(word) : '';
   const term = esc(expandedEnglish(context ? question.expected : question.word));
   const sentence = context ? `${esc(expandedEnglish(context.before))}<strong>${term}</strong>${esc(expandedEnglish(context.after))}` : `<strong>${term}</strong>`;
   return `<section class="cw-solved" aria-label="答对页">
     ${audio}${illustration}
-    ${question.phonics ? `<div class="cw-phonics-solved">${question.phonics.groups.map(group => `<span>${esc(group)}</span>`).join('')}</div>` : ''}
+    ${question.phonics ? `<div class="cw-phonics-solved">${phonicsSlots(question.phonics, question.phonics.groups, true)}</div>${question.phonics.note ? `<p class="cw-phonics-solved-note">${esc(question.phonics.note)}</p>` : ''}` : ''}
     <div class="cw-solved-sentence"><span>${sentence}</span>${source ? replayIcon() : ''}</div>
     ${phonetic ? `<span class="badge" aria-label="英式 DJ 音标">${esc(phonetic)}</span>` : ''}
     <p class="cw-solved-meaning">${esc(context?.chinese || question.meaning)}</p>
@@ -110,22 +121,24 @@ export function questionView(question, answer = '', { exam = false, practice = f
     const chosen = selectedGroups(answer);
     const used = [...chosen];
     const { groups, candidates } = question.phonics;
-    return `<div class="cw-question cw-phonics-question" data-question-mode="phonics">
-      ${audioPlayer(recordingFor(word, mode), false, { inline: true })}
+    return `<div class="cw-question cw-phonics-question" data-question-mode="phonics" data-long="${groups.length > 5}">
+      ${audioPlayer(recordingFor(word, mode), false, { inline: true, fallback: word?.fallbackAudio || canonicalWord(word)?.audio })}
       <h2>听单词，选择字母组合</h2>
+      <span class="cw-phonics-kind">${esc(phonicsLabels[question.phonics.type] || '字母组合')}</span>
       ${sceneImage(word)}
       <p class="cw-phonics-meaning">${esc(question.meaning)} ${replayIcon()}</p>
       <input type="hidden" name="answer" data-phonics-answer data-slots="${groups.length}" value="${esc(answer)}">
       <div class="cw-phonics-answer" aria-label="按顺序选择的字母组合">
-        <div class="cw-phonics-slots">${groups.map((_, index) => `<span class="cw-phonics-slot${index === chosen.length ? ' is-current' : ''}">${esc(chosen[index] || '')}</span>`).join('')}</div>
+        <div class="cw-phonics-slots">${phonicsSlots(question.phonics, chosen)}</div>
         <button class="button quiet" type="button" data-phonics-undo${chosen.length ? '' : ' disabled'}>撤回</button>
       </div>
-      <p class="cw-phonics-help">点选下方卡片，按顺序拼成单词</p>
+      <p class="cw-phonics-help">${question.phonics.separators ? '按顺序选择拼写组合，空格和连字符已给出' : '点选下方卡片，按顺序拼成单词'}</p>
+      ${question.phonics.note ? `<details class="cw-phonics-tip"><summary>拼读提示</summary><p>${esc(question.phonics.note)}</p></details>` : ''}
       <div class="cw-phonics-bank" role="group" aria-label="字母组合">
         <h3>字母组合</h3><div>${candidates.map(group => {
           const index = used.indexOf(group);
           if (index >= 0) used.splice(index, 1);
-          return `<button type="button" class="cw-phonics-card${index >= 0 ? ' is-used' : ''}" data-phonics-group="${esc(group)}"${index >= 0 || chosen.length >= groups.length ? ' disabled' : ''}>${esc(group)}</button>`;
+          return `<button type="button" class="cw-phonics-card${group.length > 2 ? ' is-wide' : ''}${index >= 0 ? ' is-used' : ''}" data-phonics-group="${esc(group)}"${index >= 0 || chosen.length >= groups.length ? ' disabled' : ''}>${esc(group)}</button>`;
         }).join('')}</div>
       </div><span class="sr-only cw-phonics-status" aria-live="polite">已选择 ${chosen.length} / ${groups.length} 组</span>
     </div>`;
@@ -141,7 +154,8 @@ export function questionView(question, answer = '', { exam = false, practice = f
     : text;
   const inline = practice || homework && ['en-zh', 'zh-en', 'cloze'].includes(mode);
   const source = revised ? recordingFor(word, mode, { exam: exam || selfTest }) : recordingPath(word?.audio);
-  const player = audioPlayer(source, mode === 'cloze', { exam, inline });
+  const player = audioPlayer(source, mode === 'cloze', { exam, inline,
+    fallback: mode === 'cloze' ? word?.fallbackSentenceAudio : word?.fallbackAudio || canonicalWord(word)?.audio });
   const speaker = inline && source ? replayIcon() : '';
   const missingAudio = '<p role="status">这道题暂时没有录音，可以跳到下一题。</p>';
   let body;

@@ -1,9 +1,13 @@
-import { phonicsWords } from './phonics-data.js';
+import { phonicsWords, phonicsVersion } from './phonics-data.js';
+
+export const phonicsLabels = { regular: '字母组合', multisyllable: '多音节词',
+  tricky: '特别读法', phrase: '短语拼读', 'letter-name': '字母名称' };
 
 export function phonicsFor(item) {
   const word = String(item?.english || item?.word || '').trim().toLowerCase();
   const spec = phonicsWords[word];
-  return spec && spec.groups.join('').toLowerCase() === word ? spec : null;
+  const spelling = spec?.groups.map((group, index) => (spec.separators?.[index] || '') + group).join('');
+  return spelling?.toLowerCase() === word ? spec : null;
 }
 
 export function phonicsQuestion(item) {
@@ -20,7 +24,7 @@ export function phonicsQuestion(item) {
     const j = Math.floor(Math.random() * (i + 1));
     [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
   }
-  return { groups, candidates };
+  return { ...structuredClone(spec), groups, candidates, revision: phonicsVersion };
 }
 
 export function selectedGroups(value) {
@@ -45,6 +49,8 @@ export function phonicsClick(button, root) {
   slots.forEach((slot, index) => {
     slot.textContent = groups[index] || '';
     slot.classList.toggle('is-current', index === groups.length);
+    slot.classList.toggle('has-value', Boolean(groups[index]));
+    slot.classList.toggle('is-silent', Boolean(slot.dataset.silent && groups[index]?.toLowerCase() === slot.dataset.silent.toLowerCase()));
   });
   const remaining = [...groups];
   root.querySelectorAll('[data-phonics-group]').forEach(card => {

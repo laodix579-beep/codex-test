@@ -1,5 +1,5 @@
 import { pilotIds, words } from './words.js';
-import { phonicsFor, correctGroups } from './phonics.js';
+import { phonicsFor, correctGroups, phonicsQuestion } from './phonics.js';
 import { recordingPath } from './pronunciation.js';
 
 export const modes = {
@@ -14,6 +14,12 @@ export const types = { listen: modes.listen, spell: modes.dictation, translate: 
 export const examTypes = questions => questions.some(question => question.mode === 'spell')
   ? { ...types, spell: modes.spell } : types;
 export const byId = new Map(words.map(word => [word.id, word]));
+const byEnglish = new Map(words.map(word => [word.word.toLowerCase(), word]));
+export function canonicalWord(item) {
+  const text = String(item?.english || item?.word || '').trim().toLowerCase();
+  const original = byId.get(item?.sourceId || item?.id);
+  return original?.word.toLowerCase() === text ? original : byEnglish.get(text);
+}
 export const pilot = pilotIds.map(id => byId.get(id));
 const bySubcategory = new Map();
 for (const word of words) {
@@ -137,6 +143,7 @@ export function makeQuestion(word, mode, index) {
     options: (mode === 'listen' || mode === 'en-zh') ? choiceOptions(word, mode) : [],
     letters: mode === 'spell' ? shuffle(Array.from(word.word.toLowerCase()).filter(char => /[a-z0-9]/.test(char))) : [],
   };
+  if (mode === 'phonics') question.phonics = phonicsQuestion(word);
   if (mode === 'cloze') {
     const [start, end] = word.cloze;
     question.expected = word.example.slice(start, end);

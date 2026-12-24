@@ -3,7 +3,12 @@ import { accentRecordings } from './accent-recordings.js';
 
 export function recordingPath(source, locale = globalThis.LaokVoice.selected()) {
   if (!source || source.startsWith('media:')) return source;
-  const recorded = accentRecordings[source];
+  let key = source;
+  try {
+    const resolved = new URL(source, location.href);
+    if (resolved.origin === location.origin) key = resolved.pathname.match(/\/(audio\/.*)$/)?.[1] || source;
+  } catch { /* Non-URL uploaded sources retain their original value. */ }
+  const recorded = accentRecordings[key] || accentRecordings[source];
   return recorded?.[locale === 'en-GB' ? 1 : 0] || source;
 }
 

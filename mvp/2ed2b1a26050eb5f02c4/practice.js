@@ -185,6 +185,11 @@ async function hydrateMedia(element, token) {
   if (token !== renderToken || !element.isConnected) { if (value) URL.revokeObjectURL(value); return; }
   if (value) { mediaUrls.push(value); element.src = value; }
   else if (element instanceof HTMLAudioElement) {
+    if (element.dataset.fallbackSrc) {
+      element.src = element.dataset.fallbackSrc;
+      delete element.dataset.mediaId;
+      return;
+    }
     const error = element.closest('.cw-audio')?.querySelector('.cw-media-error');
     if (error) { error.textContent = '本题录音暂不可用。'; error.hidden = false; }
   }

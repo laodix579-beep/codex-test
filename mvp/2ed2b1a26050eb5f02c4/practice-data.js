@@ -1,6 +1,6 @@
 import { phonicsQuestion } from './phonics.js';
 import { activeStudents, newId, read, roster, studentClasses, update } from './store.js';
-import { modes, norm, practiceModes, shuffle } from './questions.js';
+import { canonicalWord, modes, norm, practiceModes, shuffle } from './questions.js';
 import { libraryOf, studentPlans } from './library-data.js';
 import { clozeContext, withClozeContext } from './practice-cloze.js';
 import { choicePool, packModeItems, packPracticeItems, practiceEligible } from './practice-items.js';
@@ -239,12 +239,15 @@ export function selfTestResume(data, studentId, packId = '') {
 }
 
 export function assignedQuestion(item, mode, index, pool, { ordered = false } = {}) {
+  const reference = canonicalWord(item);
   const sentenceRecording = item.sourceSentenceAudio || (item.audioId ? `media:${item.audioId}` : item.sourceAudio);
   const word = { id: item.id, word: item.english, meaning: item.meaning,
     ipa: item.ipa, example: item.example, exampleZh: item.exampleZh,
     audio: item.audioId ? `media:${item.audioId}` : item.sourceAudio,
     sentenceAudio: sentenceRecording,
-    image: item.sourceImage, imageId: item.imageId };
+    image: item.sourceImage, imageId: item.imageId,
+    fallbackAudio: reference?.audio || '',
+    fallbackSentenceAudio: norm(item.example) === norm(reference?.example) ? reference?.sentenceAudio || '' : '' };
   const question = { id: `q${index + 1}`, wordId: item.id, item: word,
     word: item.english, meaning: item.meaning, mode, promptVersion: 2,
     expected: mode === 'en-zh' ? item.meaning : item.english, options: [] };
@@ -255,6 +258,7 @@ export function assignedQuestion(item, mode, index, pool, { ordered = false } = 
     question.expected = item.kind === 'sentence' ? source.sentence.slice(start, end) : item.english;
     question.context = { before: source.sentence.slice(0, start), after: source.sentence.slice(end), chinese: source.chinese };
     question.item.sentenceAudio = source.sourceAudio || (source.audioId ? `media:${source.audioId}` : '');
+    if (norm(source.sentence) !== norm(reference?.example)) question.item.fallbackSentenceAudio = '';
   }
   if (['en-zh', 'listen'].includes(mode)) {
     const field = mode === 'listen' ? 'english' : 'meaning';

@@ -8,7 +8,7 @@ import { archiveItem, deletePack, allocatePack, categorizeItems, categoryPath, c
 import { mediaUrl, putMedia, removeMedia } from './library-media.js';
 import { clozeRange, practiceCounts, practiceEligible, savePracticePlan, allocatePractice,
   revokePractice, teacherPracticeAllocations, teacherPracticePlans } from './practice-data.js';
-import { modes, practiceModes } from './questions.js';
+import { canonicalWord, modes, practiceModes } from './questions.js';
 import { tileImage } from './question-view.js';
 import { members, roster, watch } from './store.js';
 import { cloudActive } from './sync.js';
@@ -98,9 +98,11 @@ function pageSlice(rows) {
 function audioButton(item, sentence = false) {
   const mediaId = sentence ? item.sentenceAudioId || (item.kind === 'sentence' ? item.audioId : '') : item.audioId;
   const source = sentence ? item.sourceSentenceAudio || (item.kind === 'sentence' ? item.sourceAudio : '') : item.sourceAudio;
-  if (!mediaId && !source) return '';
+  const original = canonicalWord(item);
+  const fallback = sentence ? normalize(item.example) === normalize(original?.example) ? original?.sentenceAudio : '' : original?.audio;
+  if (!mediaId && !source && !fallback) return '';
   return `<button class="lb-card-audio" type="button" data-card-audio data-audio-id="${q(mediaId)}"
-    data-audio-src="${q(source ? url(recordingPath(source)) : '')}" aria-label="播放${q(item.english)}${sentence ? '例句' : ''}发音">
+    data-audio-src="${q(source ? url(recordingPath(source)) : '')}" data-fallback-src="${q(fallback ? url(recordingPath(fallback)) : '')}" aria-label="播放${q(item.english)}${sentence ? '例句' : ''}发音">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12Zm-2.5-9v2.06a7 7 0 0 1 0 13.88V21a9 9 0 0 0 0-18Z"/></svg></button>`;
 }
 
@@ -634,15 +636,16 @@ function refreshSearchResults() {
 async function playCardAudio(target) {
   target.disabled = true;
   try {
-    let source = target.dataset.audioSrc;
     const id = target.dataset.audioId;
-    if (!source && id) {
+    let source = id ? '' : target.dataset.audioSrc;
+    if (id) {
       source = cardAudioUrls.get(id);
       if (!source) {
         source = await mediaUrl(id);
         if (source) { cardAudioUrls.set(id, source); objectUrls.push(source); }
       }
     }
+    source ||= target.dataset.audioSrc || target.dataset.fallbackSrc;
     if (!source) throw new Error('这条内容还没有可播放的音频。');
     const player = new Audio(source);
     await player.play();

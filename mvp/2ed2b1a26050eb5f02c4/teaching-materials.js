@@ -50,6 +50,7 @@ export function installTeachingMaterials(data) {
         item.practiceModes = practiceModes.filter(mode => practiceEligible(item, mode, { phraseDictation: true }));
       }
     }
+    item.version = Math.max(item.version || 1, material.version);
     item.sourceId = reference?.id || item.sourceId || '';
     item.sourceImage ||= reference?.image || null;
     if (practiceEligible(item, 'phonics') && !item.practiceModes?.includes('phonics')) (item.practiceModes ||= []).push('phonics');
@@ -63,21 +64,85 @@ export function installTeachingMaterials(data) {
     cleanPreviousContent();
     (library.materialCleanups ||= {})[material.id] = material.cleanupVersion;
   }
-  // Published allocations keep their content snapshots. Only complete missing
-  // recordings for the unchanged textbook words/examples within those snapshots.
+  // Refresh textbook recording references in saved allocation snapshots while
+  // retaining teacher edits and uploaded media.
   for (const allocation of [...library.allocations, ...(library.practiceAllocations || [])]) {
     for (const item of [...(allocation.items || []), ...(allocation.extraItems || [])]) {
       const row = sourceRows.get(item.id);
       if (row) fillRecordings(item, row);
     }
   }
+  upgradePhonics();
+  repairSavedQuestions();
   (library.materialImports ||= {})[material.id] = material.version;
   return true;
 
   function fillRecordings(item, row) {
-    if (normalize(item.english) === normalize(row.english) && !item.audioId) item.sourceAudio ||= row.sourceAudio || '';
-    if (normalize(item.example) === normalize(row.example) && !item.sentenceAudioId) item.sourceSentenceAudio ||= row.sourceSentenceAudio || '';
-    if (normalize(item.clozeExample) === normalize(row.example) && !item.clozeAudioId) item.clozeSourceAudio ||= row.sourceSentenceAudio || '';
+    if (normalize(item.english) === normalize(row.english) && !item.audioId) item.sourceAudio = row.sourceAudio || item.sourceAudio || '';
+    if (normalize(item.example) === normalize(row.example) && !item.sentenceAudioId) item.sourceSentenceAudio = row.sourceSentenceAudio || item.sourceSentenceAudio || '';
+    if (normalize(item.clozeExample) === normalize(row.example) && !item.clozeAudioId) item.clozeSourceAudio = row.sourceSentenceAudio || item.clozeSourceAudio || '';
+  }
+
+  function upgradePhonics() {
+    const eligible = ids => [...new Set(ids || [])].filter(id => retained.has(id)
+      && practiceEligible(retained.get(id), 'phonics'));
+    for (const pack of library.packs) {
+      if (pack.archivedAt) continue;
+      pack.modeItemIds ||= {};
+      pack.modeItemIds.phonics = eligible(pack.itemIds);
+      pack.version = (pack.version || 0) + 1;
+      pack.updatedAt = now;
+    }
+    for (const plan of library.practicePlans || []) {
+      if (plan.archivedAt) continue;
+      const ids = Object.values(plan.modeItemIds || {}).flat();
+      plan.modeItemIds ||= {};
+      plan.modeItemIds.phonics = eligible(ids);
+      plan.version = (plan.version || 0) + 1;
+      plan.updatedAt = now;
+    }
+    for (const row of [...library.allocations, ...(library.practiceAllocations || [])]) {
+      if (row.revokedAt) continue;
+      row.modeItemIds ||= {};
+      row.extraModeItemIds ||= {};
+      row.modeItemIds.phonics = eligible((row.items || []).map(item => item.id));
+      row.extraModeItemIds.phonics = eligible((row.extraItems || []).map(item => item.id));
+      row.version = (row.version || 0) + 1;
+      for (const item of [...(row.items || []), ...(row.extraItems || [])]) {
+        if (retained.has(item.id)) item.version = Math.max(item.version || 1, material.version);
+      }
+    }
+  }
+
+  function repairSavedQuestions() {
+    const byEnglish = new Map(material.items.map(row => [normalize(row.english), row]));
+    const repair = question => {
+      if (!question) return;
+      const row = byEnglish.get(normalize(question.word || question.item?.word));
+      if (!row || !question.item) return;
+      const item = question.item;
+      item.fallbackAudio = row.sourceAudio;
+      item.fallbackSentenceAudio = normalize(item.example) === normalize(row.example)
+        && (!question.context || normalize(question.context.before + question.expected + question.context.after) === normalize(row.example)) ? row.sourceSentenceAudio : '';
+      if (!item.audio?.startsWith('media:')) item.audio = row.sourceAudio;
+      if (normalize(item.example) === normalize(row.example) && !item.sentenceAudio?.startsWith('media:')) {
+        item.sentenceAudio = row.sourceSentenceAudio;
+      }
+    };
+    for (const field of ['practiceFavorites', 'practiceMistakes']) {
+      for (const entries of Object.values(data[field] || {})) {
+        for (const entry of Object.values(entries)) repair(entry.question);
+      }
+    }
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (!key.startsWith('laok-practice:')) continue;
+        const saved = JSON.parse(sessionStorage.getItem(key));
+        if (!Array.isArray(saved?.questions)) continue;
+        saved.questions.forEach(repair);
+        sessionStorage.setItem(key, JSON.stringify(saved));
+      }
+    } catch { /* A corrupt legacy draft must not prevent reading the library. */ }
   }
 
   function cleanPreviousContent() {

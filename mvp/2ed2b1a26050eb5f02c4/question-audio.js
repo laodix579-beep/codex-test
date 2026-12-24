@@ -45,17 +45,30 @@ export function playRecording(audio, count = 1, { onBlocked } = {}) {
   playing.set(audio, token);
   const hint = audio.closest('.cw-audio')?.querySelector('.cw-media-error');
   let remaining = count;
+  let retries = 0;
   function play() {
     if (playing.get(audio) !== token || !audio.isConnected) return;
     if (audio.error) audio.load();
     audio.currentTime = 0;
-    remaining -= 1;
     audio.play().then(() => {
+      if (playing.get(audio) !== token) return;
+      remaining -= 1;
       started.add(audio);
       if (hint && playing.get(audio) === token) hint.hidden = true;
     }).catch(error => {
       if (playing.get(audio) !== token) return;
       const blocked = error.name === 'NotAllowedError';
+      if (!blocked && error.name !== 'AbortError' && retries === 0) {
+        const retry = new URL(audio.src, location.href);
+        if (retry.origin === location.origin && /\/audio\/[0-9a-f]{64}\.mp3$/.test(retry.pathname)) {
+          retries += 1;
+          retry.searchParams.set('audioRetry', Date.now());
+          audio.src = retry.href;
+          audio.load();
+          play();
+          return;
+        }
+      }
       if (hint) {
         hint.textContent = blocked ? '点击小喇叭播放录音。' : '录音暂未加载，请点小喇叭重试。';
         hint.hidden = false;
@@ -80,6 +93,8 @@ export function replaceAudio(root, previous) {
   previous.preload = audio.preload;
   previous.setAttribute('aria-label', audio.getAttribute('aria-label'));
   delete previous.dataset.mediaId;
+  delete previous.dataset.fallbackSrc;
+  if (audio.dataset.fallbackSrc) previous.dataset.fallbackSrc = audio.dataset.fallbackSrc;
   if (audio.dataset.mediaId) {
     previous.removeAttribute('src');
     previous.load();

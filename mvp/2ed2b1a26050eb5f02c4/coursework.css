@@ -571,3 +571,33 @@ html.cw-phone-practice, html.cw-phone-practice body { overflow: hidden; overscro
   .cw-phonics-help { font-size: 12px; }
   .cw-practice-panel[data-practice-layout="phonics"] .cw-practice-controls { margin-top: 8px; }
 }
+
+/* Complete textbook coverage: phrases, silent letters and split digraphs. */
+.cw-phonics-kind { font-size: 12px; padding: 2px 8px; border-radius: 6px; color: #6541ba; background: #f2edfc; }
+.cw-phonics-slot { position: relative; }
+.cw-phonics-slot.is-split { border-top: 3px dashed #8961df; }
+.cw-phonics-slot.is-silent.has-value { color: #8d889f; }
+.cw-phonics-slot.is-silent.has-value::after { content: '不发音'; position: absolute; bottom: 1px; left: 0; right: 0; font: 9px/1.1 system-ui; color: #777087; }
+.cw-phonics-separator, .cw-phonics-solved > .cw-phonics-separator { width: 12px; min-height: 0; display: grid; place-items: center; align-self: stretch; border: 0; background: none; color: #a59ab9; font-size: 18px; }
+.cw-phonics-tip { width: 100%; max-width: 650px; text-align: left; font-size: 13px; color: #655486; }
+.cw-phonics-tip summary { cursor: pointer; width: max-content; margin-inline: auto; }
+.cw-phonics-tip p { margin: 6px 0; line-height: 1.5; padding: 8px 12px; border-radius: 8px; background: #f5f1fc; }
+.cw-phonics-solved-note { max-width: 650px; margin: 6px auto 12px; color: #655486; font-size: 14px; line-height: 1.6; }
+.cw-phonics-card.is-wide { font-size: 23px; }
+@media (max-width: 760px) {
+  .cw-phonics-slot { width: 42px; }
+  .cw-phonics-slots { max-width: calc(100% - 55px); }
+  .cw-phonics-bank > div:has(> button:nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cw-phonics-card.is-wide { font-size: 18px; }
+  .cw-phone-workspace .page-content:has([data-practice-layout="phonics"]) { display: flex; flex-direction: column; overflow: hidden; }
+  .cw-phone-workspace .cw-practice-content:has([data-practice-layout="phonics"]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .cw-phone-workspace .cw-practice-panel[data-practice-layout="phonics"] { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-bottom: 0; }
+  .cw-phone-workspace [data-practice-layout="phonics"] #cw-practice-form { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  .cw-phone-workspace [data-practice-layout="phonics"] :is(.cw-progress,.cw-practice-controls) { flex: none; }
+  .cw-phone-workspace :is(.cw-feedback,.global-feedback):empty { display: none; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .cw-phonics-question[data-long="true"] .cw-scene { display: none; }
+  .cw-phonics-kind { font-size: 10px; padding: 1px 6px; }
+  .cw-phonics-question { gap: 5px; }
+}
