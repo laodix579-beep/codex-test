@@ -22,8 +22,9 @@ export function tileImage(image) {
 
 export function sceneImage(word) {
   if (word?.imageId) return `<figure class="cw-scene cw-uploaded-scene"><img data-media-id="${esc(word.imageId)}" alt="情境配图"><figcaption hidden>图片暂未加载。</figcaption></figure>`;
-  if (!word?.image) return '<div class="cw-picture-missing">暂无场景图，请使用文字或录音提示。</div>';
-  return `<figure class="cw-scene">${tileImage(word.image)}<figcaption hidden>场景图暂未加载。</figcaption></figure>`;
+  const image = word?.image || canonicalWord(word)?.image;
+  if (!image) return '<div class="cw-picture-missing">暂无场景图，请使用文字或录音提示。</div>';
+  return `<figure class="cw-scene">${tileImage(image)}<figcaption hidden>场景图暂未加载。</figcaption></figure>`;
 }
 
 const replayIcon = () => `<button type="button" class="cw-replay-icon" data-replay aria-label="重播音频" title="重播音频">

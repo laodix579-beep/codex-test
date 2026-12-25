@@ -6,7 +6,7 @@ import { practiceEligible } from './practice-items.js';
 // The caller persists upgrades once; later imports and teacher edits stay intact.
 export function installTeachingMaterials(data) {
   const material = teachingMaterials;
-  if (data.teachingLibrary?.materialImports?.[material.id] >= material.version) return;
+  if (data.teachingLibrary?.materialImports?.[material.id] >= material.version) return repairPictures(data.teachingLibrary);
   const library = data.teachingLibrary ||= { items: [], packs: [], allocations: [], categories: [] };
   library.items ||= [];
   library.packs ||= [];
@@ -235,3 +235,20 @@ export function installTeachingMaterials(data) {
 }
 
 const normalize = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+// Missing artwork can be filled without changing item/pack versions or draft
+// keys. Never replace teacher uploads, edited English or existing illustrations.
+function repairPictures(library) {
+  let changed = false;
+  const rows = [...(library.items || []), ...[...(library.allocations || []), ...(library.practiceAllocations || [])]
+    .flatMap(allocation => [...(allocation.items || []), ...(allocation.extraItems || [])])];
+  for (const item of rows) {
+    if (item.imageId || item.sourceImage) continue;
+    const reference = byId.get(item.sourceId || item.id);
+    if (reference?.image && normalize(reference.word) === normalize(item.english)) {
+      item.sourceImage = reference.image;
+      changed = true;
+    }
+  }
+  return changed;
+}

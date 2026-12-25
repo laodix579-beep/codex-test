@@ -630,10 +630,12 @@ html.cw-phone-practice, html.cw-phone-practice body { overflow: hidden; overscro
 .cw-sentence-tile.is-used { opacity: .3; }
 .cw-sentence-tile:focus-visible { outline: 3px solid #9971ed; outline-offset: 3px; }
 .cw-sentence-complete { font-size: clamp(25px,3vw,38px); font-weight: 700; color: #102d4c; margin: 0; max-width: 100%; overflow-wrap: anywhere; }
-.cw-sentence-voice-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; width: min(100%,600px); }
-.cw-sentence-voice-actions button { min-height: 48px; }
-.cw-sentence-read-instruction { margin: 0; padding: 12px 18px; background: #f1eaff; border-radius: 14px; width: min(100%,650px); }
-.cw-practice-controls.cw-sentence-reading-controls { grid-template-columns: 1fr 2fr; }
+.cw-sentence-voice-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; width: min(100%,780px); }
+.cw-sentence-voice-actions button { display: flex; align-items: center; justify-content: center; justify-self: stretch; width: 100%; gap: 8px; min-height: 48px; border: 1px solid #bba3ec; border-radius: 12px; }
+.cw-sentence-voice-actions svg { flex: none; width: 19px; height: 19px; }
+.cw-sentence-read-instruction { margin: 0; padding: 12px 18px; background: #f1eaff; border-radius: 12px; width: min(100%,780px); }
+body[data-view="practice"] .cw-practice-controls.cw-sentence-reading-controls { width: min(100%,780px); margin-inline: auto; align-self: center; justify-self: center; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+body[data-view="practice"] .cw-sentence-reading-controls button { min-height: 48px; border-radius: 12px; padding: 9px 12px; white-space: normal; font-size: 16px; }
 .cw-sentence-scene-row { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; }
 .cw-sentence-scene-row .cw-sentence-chinese { max-width: 55%; }
 .cw-sentence-body .cw-phonics-meaning { padding: 10px 14px; border-radius: 13px; background: #f4efff; }
@@ -643,21 +645,21 @@ html.cw-phone-practice, html.cw-phone-practice body { overflow: hidden; overscro
 .cw-sentence-word-slot { flex-direction: column; gap: 4px; min-width: 110px; max-width: 100%; overflow-wrap: anywhere; }
 .cw-sentence-word-slot small,.cw-sentence-tile small { font-size: 15px; font-weight: 500; line-height: 1.3; }
 .cw-sentence-tile { display: flex; flex-direction: column; justify-content: center; gap: 5px; }
-.cw-sentence-structure { width: 100%; border: 1px solid #ddd2f6; border-radius: 13px; background: #fcfaff; text-align: left; padding: 10px; }
-.cw-sentence-structure summary { color: #40236c; font-weight: 750; cursor: pointer; }
-.cw-sentence-structure > p { font-size: 14px; margin: 10px 0 0; }
-.cw-sentence-grammar { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-.cw-sentence-grammar-part { flex: 1 1 74px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px; border-radius: 10px; text-align: center; background: #eaf3ff; overflow-wrap: anywhere; }
-.cw-sentence-grammar-part:nth-child(3n+2) { background: #fff1d9; }
-.cw-sentence-grammar-part:nth-child(3n) { background: #eaf7e5; }
-.cw-sentence-grammar-part b { color: #542b91; font-size: 14px; }
-.cw-sentence-grammar-part strong { font-size: 18px; }
-.cw-sentence-grammar-part span { font-size: 14px; }
-.cw-sentence-reading-chunks { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 0; padding: 12px 0; border-radius: 13px; background: #f0f3ff; max-width: 100%; }
-.cw-sentence-reading-chunks > span { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0 16px; max-width: 100%; border-inline-end: 1px solid #bba8ed; overflow-wrap: anywhere; }
-.cw-sentence-reading-chunks > span:last-child { border: 0; }
-.cw-sentence-reading-chunks strong { font-size: clamp(22px,2.5vw,32px); }
-.cw-sentence-reading-chunks small { font-size: 17px; }
+.cw-sentence-reading-wrap { width: min(100%,780px); max-width: 100%; position: relative; padding-top: 13px; }
+.cw-sentence-ipa-label { position: absolute; top: 0; left: 16px; padding: 2px 10px; background: #eee6ff; color: #715598; border-radius: 11px; font-size: 12px; }
+.cw-sentence-reading-chunks { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px 0; padding: 18px 0 13px; border-radius: 15px; background: #f0f3ff; max-width: 100%; }
+.cw-reading-chunk { flex: 1 1 90px; min-width: min-content; max-width: 100%; display: flex; flex-direction: column; align-items: center; padding: 0 16px; border-inline-end: 1px solid #bba8ed; }
+.cw-reading-chunk:last-child { border: 0; }
+.cw-reading-parts { display: flex; justify-content: center; align-items: start; flex-wrap: wrap; gap: 12px; max-width: 100%; }
+.cw-reading-part { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; }
+.cw-reading-role { color: #6035bd; font-size: 14px; line-height: 1.3; min-height: 1.3em; }
+.cw-reading-words { display: flex; flex-wrap: wrap; justify-content: center; align-items: start; gap: 8px; max-width: 100%; }
+.cw-reading-word { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; }
+.cw-reading-word strong { white-space: nowrap; font-size: clamp(23px,2.5vw,32px); line-height: 1.2; }
+.cw-reading-ipa { white-space: nowrap; font-size: 17px; color: #666879; line-height: 1.3; }
+.cw-reading-ipa.is-name { white-space: normal; max-width: 100px; font-size: 12px; }
+.cw-reading-meaning { margin-top: 8px; font-size: 17px; line-height: 1.4; }
+.cw-sentence-structure-note { width: min(100%,780px); margin: 0; font-size: 14px; color: #715598; overflow-wrap: anywhere; }
 .cw-sentence-extension { width: min(100%,650px); padding: 12px; border: 1px solid #c9b7ee; border-radius: 13px; background: #fdfbff; }
 .cw-sentence-extension h3 { margin: 0 0 10px; font-size: 17px; color: #512a8b; }
 .cw-sentence-extension p { margin: 5px 0 0; overflow-wrap: anywhere; }
@@ -676,9 +678,12 @@ html.cw-phone-practice, html.cw-phone-practice body { overflow: hidden; overscro
   .cw-sentence-word-slot { min-width: 76px; }
   .cw-sentence-word-slot small,.cw-sentence-tile small { font-size: 13px; }
   .cw-sentence-chunk-hint { font-size: 11px; }
-  .cw-sentence-reading-chunks > span { padding: 0 9px; }
-  .cw-sentence-reading-chunks strong { font-size: 21px; }
-  .cw-sentence-reading-chunks small { font-size: 14px; }
+  .cw-reading-chunk { padding: 0 9px; }
+  .cw-reading-role { font-size: 12px; min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
+  .cw-reading-word strong { font-size: 21px; }
+  .cw-reading-ipa { font-size: 14px; }
+  .cw-reading-meaning { font-size: 14px; }
+  .cw-reading-words,.cw-reading-parts { gap: 6px; }
   .cw-sentence-extension h3 { font-size: 14px; }
   .cw-sentence-extension p[lang=en] { font-size: 18px; }
   .cw-sentence-chinese { font-size: 15px; padding: 6px 9px; }
@@ -689,10 +694,9 @@ html.cw-phone-practice, html.cw-phone-practice body { overflow: hidden; overscro
   .cw-sentence-order { gap: 6px; }
   .cw-sentence-complete { font-size: 26px; }
   .cw-sentence-context { font-size: 12px; }
-  .cw-sentence-voice-actions { gap: 8px; }
+  .cw-sentence-voice-actions { gap: 20px; }
   .cw-sentence-voice-actions button { font-size: 13px; padding: 9px; }
-  body[data-view="practice"] .cw-practice-controls.cw-sentence-reading-controls { grid-template-columns: 1fr 2fr; }
-  .cw-sentence-reading-controls button { font-size: 12px; white-space: normal; min-height: 44px; }
+  body[data-view="practice"] .cw-sentence-reading-controls button { font-size: 13px; }
   .cw-phonics-slot.is-wide { width: 58px; font-size: 21px; }
   .cw-phone-workspace .page-content:has([data-practice-layout="sentence-phonics"]) { display: flex; flex-direction: column; overflow: hidden; }
   .cw-phone-workspace .cw-practice-content:has([data-practice-layout="sentence-phonics"]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
