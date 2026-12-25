@@ -359,7 +359,7 @@ window.LOCAL_AUDIO_BANK={"voice":"Bella · GA 美式英语","voiceLocale":"en-US
 
 (() => {
   'use strict';
-  window.FROG_OFFLINE_CACHE="frog-static-fast-v3-c6000468cfec";
+  window.FROG_OFFLINE_CACHE="frog-static-fast-v3-3d69c9597899";
   let installPrompt=null;
   let offlineReady=false;
   let registrationFailed=false;
@@ -598,7 +598,7 @@ window.LOCAL_AUDIO_BANK={"voice":"Bella · GA 美式英语","voiceLocale":"en-US
 /* Same-origin, immutable static packs. All vocabulary remains local after startup. */
 (() => {
  'use strict';
- const config={"packs":{"minjiao-g3-upper-2024-unit-1":"runtime/pack-minjiao-g3-upper-2024-unit-1.ccfc583c57f834989cbc4247.js","minjiao-g3-upper-2024-unit-2":"runtime/pack-minjiao-g3-upper-2024-unit-2.02beb464ee199c7d4c0546a8.js","minjiao-g3-upper-2024-unit-3":"runtime/pack-minjiao-g3-upper-2024-unit-3.01ad9acca208325a44424f1a.js","minjiao-g3-upper-2024-unit-4":"runtime/pack-minjiao-g3-upper-2024-unit-4.c5df3dbd4e799ed0bd666017.js"},"audio":"runtime/audio-all.a7992cb5475630056baed5f0.js","full":"runtime/export-data.71004ee3483671819be2d5fc.js","template":"runtime/export-base.7c28a3fe6682276819249792.html"};
+ const config={"packs":{"minjiao-g3-upper-2024-unit-1":"runtime/pack-minjiao-g3-upper-2024-unit-1.ccfc583c57f834989cbc4247.js","minjiao-g3-upper-2024-unit-2":"runtime/pack-minjiao-g3-upper-2024-unit-2.02beb464ee199c7d4c0546a8.js","minjiao-g3-upper-2024-unit-3":"runtime/pack-minjiao-g3-upper-2024-unit-3.01ad9acca208325a44424f1a.js","minjiao-g3-upper-2024-unit-4":"runtime/pack-minjiao-g3-upper-2024-unit-4.c5df3dbd4e799ed0bd666017.js"},"audio":"runtime/audio-all.a7992cb5475630056baed5f0.js","full":"runtime/export-data.71004ee3483671819be2d5fc.js","template":"runtime/export-base.a110135bc58f6cd76e4ba853.html"};
  const loaded=new Set(),pending=new Map(),scripts=new Map(),nodes=new Map();
  const scene=window.FROG_SCENE_LIBRARY,meanings=window.FROG_MEANING_LIBRARY,audio=window.LOCAL_AUDIO_BANK;
  let fullAudio=false,exportTemplate=null;
@@ -740,11 +740,11 @@ window.LOCAL_AUDIO_BANK={"voice":"Bella · GA 美式英语","voiceLocale":"en-US
   window.addEventListener('laok-session-ended',checkStudentSession);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkStudentSession();});
   document.addEventListener('storage',event=>{if(event.key===window.LaokSession.storeKey||event.key===null)checkStudentSession();});
-  import(new URL('./mvp/1861d67c73060c803735/shell.js',document.baseURI)).catch(()=>{});
+  import(new URL('./mvp/8c30f1916046428707f9/shell.js',document.baseURI)).catch(()=>{});
   function renderStudentPanels(){
     const panel=document.querySelector('#student-room-summary,#student-profile-panel');
     if(!panel)return;
-    import(new URL('./mvp/1861d67c73060c803735/student-study.js',document.baseURI)).then(({mountStudentPanel})=>{
+    import(new URL('./mvp/8c30f1916046428707f9/student-study.js',document.baseURI)).then(({mountStudentPanel})=>{
       if(panel.isConnected)mountStudentPanel(panel,{hero:homeHeroImage(),avatar:studyImage()});
     }).catch(()=>{
       if(panel.isConnected)panel.textContent='学生资料暂未加载，请刷新后重试。';

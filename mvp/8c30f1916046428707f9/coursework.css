@@ -634,6 +634,36 @@ html.cw-phone-practice, html.cw-phone-practice body { overflow: hidden; overscro
 .cw-sentence-voice-actions button { min-height: 48px; }
 .cw-sentence-read-instruction { margin: 0; padding: 12px 18px; background: #f1eaff; border-radius: 14px; width: min(100%,650px); }
 .cw-practice-controls.cw-sentence-reading-controls { grid-template-columns: 1fr 2fr; }
+.cw-sentence-scene-row { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; }
+.cw-sentence-scene-row .cw-sentence-chinese { max-width: 55%; }
+.cw-sentence-body .cw-phonics-meaning { padding: 10px 14px; border-radius: 13px; background: #f4efff; }
+.cw-sentence-order-unit { flex-direction: column; max-width: 100%; }
+.cw-sentence-slot-line { display: inline-flex; gap: 3px; align-items: center; max-width: 100%; }
+.cw-sentence-chunk-hint { background: #f1ebff; border-radius: 14px; padding: 4px 9px; font-weight: 650; }
+.cw-sentence-word-slot { flex-direction: column; gap: 4px; min-width: 110px; max-width: 100%; overflow-wrap: anywhere; }
+.cw-sentence-word-slot small,.cw-sentence-tile small { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.cw-sentence-tile { display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.cw-sentence-structure { width: 100%; border: 1px solid #ddd2f6; border-radius: 13px; background: #fcfaff; text-align: left; padding: 10px; }
+.cw-sentence-structure summary { color: #40236c; font-weight: 750; cursor: pointer; }
+.cw-sentence-structure > p { font-size: 14px; margin: 10px 0 0; }
+.cw-sentence-grammar { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.cw-sentence-grammar-part { flex: 1 1 74px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px; border-radius: 10px; text-align: center; background: #eaf3ff; overflow-wrap: anywhere; }
+.cw-sentence-grammar-part:nth-child(3n+2) { background: #fff1d9; }
+.cw-sentence-grammar-part:nth-child(3n) { background: #eaf7e5; }
+.cw-sentence-grammar-part b { color: #542b91; font-size: 14px; }
+.cw-sentence-grammar-part strong { font-size: 18px; }
+.cw-sentence-grammar-part span { font-size: 14px; }
+.cw-sentence-reading-chunks { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 0; padding: 12px 0; border-radius: 13px; background: #f0f3ff; max-width: 100%; }
+.cw-sentence-reading-chunks > span { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0 16px; max-width: 100%; border-inline-end: 1px solid #bba8ed; overflow-wrap: anywhere; }
+.cw-sentence-reading-chunks > span:last-child { border: 0; }
+.cw-sentence-reading-chunks strong { font-size: clamp(22px,2.5vw,32px); }
+.cw-sentence-reading-chunks small { font-size: 17px; }
+.cw-sentence-extension { width: min(100%,650px); padding: 12px; border: 1px solid #c9b7ee; border-radius: 13px; background: #fdfbff; }
+.cw-sentence-extension h3 { margin: 0 0 10px; font-size: 17px; color: #512a8b; }
+.cw-sentence-extension p { margin: 5px 0 0; overflow-wrap: anywhere; }
+.cw-sentence-extension p[lang=en] { font-size: 22px; font-weight: 700; }
+.cw-sentence-replacement { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.cw-sentence-replacement span { background: #f3edff; border-radius: 7px; padding: 4px 9px; overflow-wrap: anywhere; max-width: 100%; }
 .cw-phonics-slot.is-wide { width: 76px; font-size: 25px; }
 @media (max-width:760px) {
   .cw-sentence-steps { gap: 5px; margin: 5px 0 11px; }
@@ -643,6 +673,14 @@ html.cw-phone-practice, html.cw-phone-practice body { overflow: hidden; overscro
   .cw-sentence-picture .cw-scene { width: 105px; }
   .cw-sentence-body .cw-phonics-meaning { font-size: 16px; gap: 6px; }
   .cw-sentence-body .cw-phonics-meaning strong { max-width: 100%; overflow-wrap: anywhere; }
+  .cw-sentence-word-slot { min-width: 76px; }
+  .cw-sentence-word-slot small,.cw-sentence-tile small { font-size: 13px; }
+  .cw-sentence-chunk-hint { font-size: 11px; }
+  .cw-sentence-reading-chunks > span { padding: 0 9px; }
+  .cw-sentence-reading-chunks strong { font-size: 21px; }
+  .cw-sentence-reading-chunks small { font-size: 14px; }
+  .cw-sentence-extension h3 { font-size: 14px; }
+  .cw-sentence-extension p[lang=en] { font-size: 18px; }
   .cw-sentence-chinese { font-size: 15px; padding: 6px 9px; }
   .cw-sentence-word-slot { min-width: 52px; min-height: 45px; font-size: 18px; padding: 5px 8px; }
   .cw-sentence-tile { min-width: 56px; min-height: 44px; padding: 7px 10px; font-size: 18px; }

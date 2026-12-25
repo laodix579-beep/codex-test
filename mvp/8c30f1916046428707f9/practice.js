@@ -1,4 +1,4 @@
-import { sentenceMode, sentenceProgress, sentenceWordSpec, sentenceWordCorrect, sentenceOrderCorrect, sentenceAnswerSummary } from './sentence-phonics.js';
+import { sentenceMode, sentenceProgress, sentenceWordSpec, sentenceWordCorrect, sentenceOrderCorrect, sentenceAnswerSummary, sentenceChunks } from './sentence-phonics.js';
 import { sentenceControls } from './sentence-phonics-view.js';
 import { phonicsClick, selectedGroups } from './phonics.js';
 import { $, empty, esc, showMessage, url } from './shell.js';
@@ -530,12 +530,13 @@ function sentenceControl(button, question) {
     if(button.hasAttribute('data-sentence-undo'))progress.assembly.pop();
     else {
       const id=Number(button.dataset.sentenceTile);
-      if(!Number.isInteger(id)||id<0||id>=question.sentence.tokens.length||progress.assembly.includes(id)||progress.assembly.length>=question.sentence.tokens.length)return true;
+      if(!Number.isInteger(id)||id<0||id>=sentenceChunks(question).length||progress.assembly.includes(id)||progress.assembly.length>=sentenceChunks(question).length)return true;
       progress.assembly.push(id);
     }
     progress.read=false;progress.heard=false;saveSentence(question,progress);
-    content.querySelectorAll('[data-sentence-slot]').forEach((slot,i)=>{slot.textContent=question.sentence.tokens[progress.assembly[i]]?.text||'';slot.classList.toggle('is-current',i===progress.assembly.length);});
-    content.querySelectorAll('[data-sentence-tile]').forEach(tile=>{const used=progress.assembly.includes(Number(tile.dataset.sentenceTile));tile.disabled=used||progress.assembly.length>=question.sentence.tokens.length;tile.classList.toggle('is-used',used);});
+    const chunks=sentenceChunks(question);
+    content.querySelectorAll('[data-sentence-slot]').forEach((slot,i)=>{const chunk=chunks[progress.assembly[i]];slot.querySelector('strong').textContent=chunk?.text||'';slot.querySelector('small').textContent=chunk?.chinese||'';slot.classList.toggle('is-current',i===progress.assembly.length);});
+    content.querySelectorAll('[data-sentence-tile]').forEach(tile=>{const used=progress.assembly.includes(Number(tile.dataset.sentenceTile));tile.disabled=used||progress.assembly.length>=chunks.length;tile.classList.toggle('is-used',used);});
     content.querySelector('[data-sentence-undo]').disabled=progress.assembly.length===0;
     return true;
   }
@@ -551,7 +552,7 @@ function submitSentence(question) {
     else if(!sentenceWordCorrect(question,progress.index,progress.words[progress.index]))error='这个词的拼写还不对，请再听一次。';
     else {if(progress.index+1<progress.words.length)progress.index++;else progress.stage=1;saveSentence(question,progress);render(true);return;}
   }else if(progress.stage===1){
-    if(progress.assembly.length!==question.sentence.tokens.length)error='请先把所有单词放入句子。';
+    if(progress.assembly.length!==sentenceChunks(question).length)error='请先把所有词块放入句子。';
     else if(!sentenceOrderCorrect(question,progress.assembly))error='词序还不对，请调整后再提交。';
     else {progress.stage=2;progress.heard=false;progress.read=false;progress.rate=1;saveSentence(question,progress);render(true);return;}
   }else{

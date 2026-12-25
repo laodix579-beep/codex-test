@@ -1,5 +1,5 @@
 import { esc } from './shell.js';
-import { sentenceProgress, sentenceWordSpec } from './sentence-phonics.js';
+import { sentenceProgress, sentenceWordSpec, sentenceLesson, sentenceChunks } from './sentence-phonics.js';
 import { phonicsLabels, selectedGroups } from './phonics.js';
 import { recordingPath } from './pronunciation.js';
 
@@ -15,6 +15,7 @@ export function sentenceAudio(question, progress) {
 
 export function sentenceView(question, answer, helpers) {
   const progress = sentenceProgress(question,answer);
+  const lesson = sentenceLesson(question);
   const { audioPlayer, replayIcon, sceneImage, phonicsSlots } = helpers;
   const voice = sentenceAudio(question,progress);
   const step = `<nav class="cw-sentence-steps" aria-label="短句练习步骤">${['拼单词','组短句','读整句'].map((label,i) =>
@@ -27,10 +28,9 @@ export function sentenceView(question, answer, helpers) {
     const remaining = [...chosen];
     const image = helpers.wordImage?.(word.text) || question.item;
     body = `<h2>听读音，拼出单词</h2><p class="cw-sentence-word-count">单词 ${progress.index+1} / ${question.sentence.tokens.length}</p>
-      <div class="cw-sentence-picture">${sceneImage(image)}</div>
-      <p class="cw-phonics-meaning"><strong>${esc(word.meaning)}</strong><button type="button" class="button quiet cw-sentence-replay" data-replay aria-label="${voice.context?'听整句':'播放单词'}">${voice.context?'听整句':'播放单词'} ${replayIcon().match(/<svg[\s\S]*<\/svg>/)?.[0]||'🔊'}</button></p>
+      <div class="cw-sentence-scene-row"><div class="cw-sentence-picture">${sceneImage(image)}</div><p class="cw-sentence-chinese">${esc(lesson.chinese)}</p></div>
+      <p class="cw-phonics-meaning"><span>词义：<strong>${esc(word.meaning)}</strong></span><button type="button" class="button quiet cw-sentence-replay" data-replay aria-label="${voice.context?'听整句':'播放单词'}">${voice.context?'听整句':'听单词'} ${replayIcon().match(/<svg[\s\S]*<\/svg>/)?.[0]||'🔊'}</button></p>
       ${voice.context?'<p class="cw-sentence-context">结合整句听当前词的发音</p>':''}
-      <p class="cw-sentence-chinese">${esc(question.sentence.chinese)}</p>
       <input type="hidden" name="answer" data-sentence-word-answer data-phonics-answer data-slots="${word.groups.length}" value="${esc(progress.words[progress.index])}">
       <div class="cw-phonics-answer"><div class="cw-phonics-slots">${phonicsSlots(word,chosen)}</div><button type="button" class="button quiet" data-phonics-undo${chosen.length?'':' disabled'}>撤回</button></div>
       <p class="cw-phonics-help">按顺序点选字母组合</p>
@@ -41,23 +41,24 @@ export function sentenceView(question, answer, helpers) {
       <details class="cw-phonics-tip"><summary>拼读提示 · ${esc(phonicsLabels[word.type] || (word.type==='proper-name'?'人名':'字母组合'))}</summary><p>${esc(word.note||'听清发音，再把相应的字母组合连在一起。')}</p></details>
       <span class="sr-only cw-phonics-status" aria-live="polite">已选择 ${chosen.length} / ${word.groups.length} 组</span>`;
   } else if (progress.stage === 1) {
-    const tokens = question.sentence.tokens;
+    const tokens = sentenceChunks(question);
     // Rotate then reverse so the visible order does not give away the sentence.
     const options = tokens.map((_,i)=>i).reverse();
     if(options.length>2)options.push(options.shift());
-    body = `<h2>把单词组成短句</h2><p class="cw-sentence-chinese">${esc(question.sentence.chinese)}</p>
+    body = `<h2>按词块，组成短句</h2><p class="cw-sentence-chinese">${esc(lesson.chinese)}</p>
       <button class="button quiet cw-sentence-replay" type="button" data-replay>🔊 听整句</button>
       <div class="cw-sentence-order-tools"><button class="button quiet" type="button" data-sentence-undo${progress.assembly.length?'':' disabled'}>撤回</button></div>
-      <div class="cw-sentence-order" aria-label="按顺序组成句子">${tokens.map((token,i)=>`<span class="cw-sentence-order-unit"><span class="cw-sentence-word-slot${i===progress.assembly.length?' is-current':''}" data-sentence-slot="${i}">${esc(tokens[progress.assembly[i]]?.text||'')}</span><span class="cw-sentence-punctuation">${esc(token.after.trim())}</span></span>`).join('')}</div>
-      <p class="cw-phonics-help">按顺序点选单词</p>
-      <div class="cw-sentence-word-bank" role="group" aria-label="单词卡片">${options.map(id=>`<button type="button" class="cw-sentence-tile${progress.assembly.includes(id)?' is-used':''}" data-sentence-tile="${id}"${progress.assembly.includes(id)||progress.assembly.length>=tokens.length?' disabled':''}>${esc(tokens[id].text)}</button>`).join('')}</div>
-      <p class="cw-sentence-context">单词之间的空格和标点已保留</p>`;
+      <div class="cw-sentence-order" aria-label="按顺序组成句子">${tokens.map((token,i)=>`<span class="cw-sentence-order-unit"><small class="cw-sentence-chunk-hint">${esc(token.hint)}</small><span class="cw-sentence-slot-line"><span class="cw-sentence-word-slot${i===progress.assembly.length?' is-current':''}" data-sentence-slot="${i}"><strong>${esc(tokens[progress.assembly[i]]?.text||'')}</strong><small>${esc(tokens[progress.assembly[i]]?.chinese||'')}</small></span><span class="cw-sentence-punctuation">${esc(token.after.trim())}</span></span></span>`).join('')}</div>
+      <p class="cw-phonics-help">按顺序点选词块</p>
+      <div class="cw-sentence-word-bank" role="group" aria-label="词块卡片">${options.map(id=>`<button type="button" class="cw-sentence-tile${progress.assembly.includes(id)?' is-used':''}" data-sentence-tile="${id}"${progress.assembly.includes(id)||progress.assembly.length>=tokens.length?' disabled':''}><strong>${esc(tokens[id].text)}</strong><small>${esc(tokens[id].chinese)}</small></button>`).join('')}</div>
+      <details class="cw-sentence-structure"><summary>句子结构提示</summary><div class="cw-sentence-grammar">${lesson.grammar.map(part=>`<div class="cw-sentence-grammar-part"><b>${esc(part.role)}</b><strong>${esc(part.text)}</strong><span>${esc(part.chinese)}</span></div>`).join('')}</div>${lesson.note?`<p>${esc(lesson.note)}</p>`:''}<p class="cw-sentence-chinese">整句意思：${esc(lesson.chinese)}</p></details>`;
   } else {
     body = `<h2>听一遍，再跟读</h2><div class="cw-sentence-picture">${sceneImage(question.item)}</div>
-      <p class="cw-sentence-complete">${esc(question.sentence.text)}</p><p class="cw-sentence-chinese">${esc(question.sentence.chinese)}</p>
+      <div class="cw-sentence-reading-chunks" lang="en" aria-label="${esc(lesson.text)}">${lesson.chunks.map(chunk=>`<span><strong>${esc(chunk.text+chunk.after.trim())}</strong><small lang="zh-CN">${esc(chunk.chinese)}</small></span>`).join('')}</div><p class="cw-sentence-chinese">${esc(lesson.chinese)}</p>
       <div class="cw-sentence-voice-actions"><button type="button" class="button quiet" data-sentence-rate="1" aria-pressed="${progress.rate===1}">🔊 正常速度</button><button type="button" class="button quiet" data-sentence-rate="0.8" aria-pressed="${progress.rate===.8}">🔊 慢速重听</button></div>
       <p class="cw-sentence-read-instruction" role="status" data-sentence-read-status>${progress.read?'本句三个步骤已完成':progress.heard?'现在请自己读一遍，再点下方按钮':'播放结束后，自己读一遍'}</p>
-      <p class="cw-sentence-context">注意单词之间的停连 · 跟读按自主完成记录</p>`;
+      <p class="cw-sentence-context">注意单词之间的停连 · 跟读按自主完成记录</p>
+      ${lesson.extension?`<aside class="cw-sentence-extension"><h3>☆ 换个词块，说一说（选练）</h3><div class="cw-sentence-replacement"><span>${esc(lesson.extension.from)}</span><b aria-label="替换为">→</b><span>${esc(lesson.extension.to)}</span></div><p lang="en">${esc(lesson.extension.text)}</p><p>${esc(lesson.extension.chinese)}</p></aside>`:''}`;
   }
   return `<section class="cw-question cw-sentence-question" data-question-mode="sentence-phonics" data-sentence-step="${progress.stage}">${step}${audio}<div class="cw-sentence-body">${body}</div></section>`;
 }
